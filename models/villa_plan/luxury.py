@@ -904,66 +904,81 @@ def dried_flowers(b, x, y, z, scale=1.0):
             puff(b, *(v - 0.026 for v in c), *(v + 0.026 for v in c), "straw", 2, 2)
 
 
-def kids_room(z):
-    """Light oak, white and black: corner shelf tower, floating desk and low cabinets on the window side of the west wall."""
-    z.remap = {"gold": "black", "veneer": "oak", "calacatta": "white"}
-    z.top.remap = dict(z.remap)
+def study_place(z, far):
+    """One boy's corner shelf tower, floating desk and chair on the west wall; far mirrors it to the wardrobe end."""
     top = H[1] - 0.56
+
+    def y(v):
+        return 29.9 - v if far else v
+
+    def box(x0, y0, z0, x1, y1, z1, key, put=z.box, *more):
+        put(x0, min(y(y0), y(y1)), z0, x1, max(y(y0), y(y1)), z1, key, *more)
+    s = -1 if far else 1
     z.at()
-    z.tall(.77, 7.6, 0.05, 2.15, 7.68, top, "oak")
-    z.tall(.77, 7.68, 0.05, .84, 9.05, top, "oak")
+    box(.77, 7.6, 0.05, 2.15, 7.68, top, "oak", z.tall)
+    box(.77, 7.68, 0.05, .84, 9.05, top, "oak", z.tall)
     for h in (3.95, 5.1, 6.25):
-        z.box(.84, 7.68, h, 1.85, 9.0, h + 0.07, "oak")
-    z.at(1.35, 8.3, 6.32)
+        box(.84, 7.68, h, 1.85, 9.0, h + 0.07, "oak")
+    z.at(1.35, y(8.3), 6.32)
     z.turned(0, 0, [(0.14, 0), (0.27, 0.12), (0.3, 0.28), (0.24, 0.45), (0.13, 0.52), (0.12, 0.56)], "ceramic", 28)
     z.at()
-    z.box(1.0, 7.95, 5.17, 1.6, 8.75, 5.24, "white")
-    z.box(1.04, 8.0, 5.24, 1.56, 8.7, 5.31, "linen")
-    z.at(1.32, 8.35, 5.31)
+    box(1.0, 7.95, 5.17, 1.6, 8.75, 5.24, "white")
+    box(1.04, 8.0, 5.24, 1.56, 8.7, 5.31, "linen")
+    z.at(1.32, y(8.35), 5.31)
     z.turned(0, 0, [(0.12, 0), (0.2, 0.04), (0.2, 0.3), (0.18, 0.3), (0.17, 0.06)], "ceramic", 28)
-    dried_flowers(z, 1.35, 8.35, 4.02, 0.85)
+    dried_flowers(z, 1.35, y(8.35), 4.02, 0.85)
     # Floating desk, thick front with drawers
     z.at()
-    z.soft(.84, 7.68, 2.1, 2.9, 12.4, 2.56, "oak", 0.015, 2)
-    for y in (9.25, 10.8):
-        z.box(2.895, y, 2.12, 2.905, y + 0.012, 2.5, "black")
-    # Floating white cabinets with an oak top and black pulls
-    z.box(.77, 11.2, 0.75, 2.12, 18.3, 2.02, "white")
-    z.box(.77, 11.2, 2.02, 2.24, 18.34, 2.1, "oak")
-    for i in range(4):
-        y0 = 11.2 + i * 1.775
-        z.box(2.12, y0 + 0.012, 0.76, 2.2, y0 + 1.763, 2.0, "white")
-        z.rod((2.27, y0 + 0.5, 1.82), (2.27, y0 + 1.27, 1.82), 0.022, "black", 8)
-        for y in (y0 + 0.52, y0 + 1.25):
-            z.rod((2.2, y, 1.82), (2.27, y, 1.82), 0.016, "black", 6)
-    # On the desk
-    z.at(1.95, 9.7, 2.565, "E")
+    box(.84, 7.68, 2.1, 2.9, 12.4, 2.56, "oak", z.soft, 0.015, 2)
+    for v in (9.25, 10.8):
+        box(2.895, v, 2.12, 2.905, v + 0.012, 2.5, "black")
+    # Laptop and reading lamp
+    z.at(1.95, y(9.7), 2.565, "E")
     z.soft(-0.55, -0.4, 0, 0.55, 0.36, 0.05, "steel", 0.02, 2)
     z.box(-0.48, -0.08, 0.05, 0.48, 0.28, 0.054, "black")
     for d, key in ((0.0, "screen"), (0.03, "steel")):
         z.add([(-0.55, 0.36 + d, 0.05), (0.55, 0.36 + d, 0.05), (0.55, 0.62 + d, 0.76), (-0.55, 0.62 + d, 0.76)], [(0, 1, 2, 3)], key)
-    z.at(1.5, 11.55, 2.565)
+    z.at(1.5, y(11.55), 2.565)
     z.turned(0, 0, [(0.26, 0), (0.26, 0.04), (0.02, 0.05), (0.02, 1.55)], "black", 24)
-    z.rod((0, 0.2, 1.42), (0.1, -0.85, 1.46), 0.02, "black", 8)
-    z.turned(0.1, -0.85, [(0.13, 1.34), (0.13, 1.56)], "black", 20)
-    z.turned(0.1, -0.85, [(0.001, 1.335), (0.11, 1.335)], "spot", 16, caps=False)
-    glow(1, 1.65, 10.7, 3.8, 4, 0.12)
-    # On the cabinets
+    z.rod((0, 0.2 * s, 1.42), (0.1, -0.85 * s, 1.46), 0.02, "black", 8)
+    z.turned(0.1, -0.85 * s, [(0.13, 1.34), (0.13, 1.56)], "black", 20)
+    z.turned(0.1, -0.85 * s, [(0.001, 1.335), (0.11, 1.335)], "spot", 16, caps=False)
+    glow(1, 1.65, y(10.7), 3.8, 4, 0.12)
+    study_chair(z, 3.95, y(9.9), "W")
+
+
+def kids_room(z):
+    """Light oak, white and black, for two boys: a desk with a corner shelf tower at each end of the west wall, low cabinets between."""
+    z.remap = {"gold": "black", "veneer": "oak", "calacatta": "white"}
+    z.top.remap = dict(z.remap)
+    for far in (False, True):
+        study_place(z, far)
+    # Floating white cabinets with an oak top and black pulls
     z.at()
-    z.box(1.05, 13.5, 2.1, 1.75, 14.5, 2.18, "white")
-    z.box(1.1, 13.56, 2.18, 1.7, 14.4, 2.25, "linen")
-    puff(z, 1.25, 13.7, 2.25, 1.55, 14.1, 2.42, "greige", 3)
-    dried_flowers(z, 1.45, 15.1, 2.1, 1.05)
-    mushroom_lamp(z, 1, 1.5, 16.9, 2.1)
-    z.at(.79, 14.9, 0, "E")
+    z.box(.77, 11.2, 0.75, 2.12, 18.7, 2.02, "white")
+    z.box(.77, 11.2, 2.02, 2.24, 18.7, 2.1, "oak")
+    for i in range(4):
+        y0 = 11.2 + i * 1.875
+        z.box(2.12, y0 + 0.012, 0.76, 2.2, y0 + 1.863, 2.0, "white")
+        z.rod((2.27, y0 + 0.55, 1.82), (2.27, y0 + 1.32, 1.82), 0.022, "black", 8)
+        for y in (y0 + 0.57, y0 + 1.3):
+            z.rod((2.2, y, 1.82), (2.27, y, 1.82), 0.016, "black", 6)
+    # On the cabinets
+    z.box(1.05, 13.2, 2.1, 1.75, 14.2, 2.18, "white")
+    z.box(1.1, 13.26, 2.18, 1.7, 14.1, 2.25, "linen")
+    puff(z, 1.25, 13.4, 2.25, 1.55, 13.8, 2.42, "greige", 3)
+    dried_flowers(z, 1.45, 14.95, 2.1, 1.05)
+    mushroom_lamp(z, 1, 1.5, 16.4, 2.1)
+    z.at(.79, 14.95, 0, "E")
     picture(z, 2.9, 3.9, "artk", 4.75)
-    study_chair(z, 3.95, 9.9, "W")
     bed_wall(z, 1, (13.69, 9.4, 13.75, 19.4), "W", "oak")
     bed(z, 7.5, 11.4, 13.65, 17.4, "W", "taupef", "beige", "v_rust")
     for y0, y1 in ((17.65, 19), (9.8, 11.15)):
         side_table(z, 1, 12.15, y0, 13.65, y1, "W", False)
         mushroom_lamp(z, 1, 12.9, (y0 + y1) / 2, 1.71)
-    wardrobe(z, .8, 22.35, 8.4, 24.08, "S", H[1] - 0.62, "white")
+    z.at()
+    z.tall(.77, 22.32, 0.05, 2.95, 24.08, H[1] - 0.62, "white")                # closed corner beside the second desk
+    wardrobe(z, 2.95, 22.35, 10.55, 24.08, "S", H[1] - 0.62, "white")
     drapes(z, ("y", 6.625, 7), .95, 7.1, 1, H[1] - 0.56)
     rug(z, 5.0, 10.4, 10.6, 18.4, "k")
     flat_ceiling(z, 1, (.75, 7, 13.75, 22.35), [(x + d, y) for x in (3.2, 7.2, 11.2) for y in (9.6, 14.6, 19.6) for d in (-0.24, 0.24)], 0.55, 17, 75)

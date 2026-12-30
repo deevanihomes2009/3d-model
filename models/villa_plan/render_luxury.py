@@ -71,8 +71,10 @@ if __name__ == "__main__":
     fit = camera_frame.run(objects=names, create="Plan camera", activate=True, lens=110, azimuth=0, elevation=75, vertices=True, safe=(0.025, 0.075, 0.975, 0.985))
     print("framing", fit.get("pass"), fit.get("fill"))
     bpy.context.view_layer.update()
-    from plan_marks import TAGS, marks
-    tags = [TAGS[0], [t for t in TAGS[1] if t[:2] != ("TV unit", 1.6)] + [("Study desk", 2.0, 9.6, 2.6), ("Low cabinet", 1.6, 15.6, 2.2)]]
+    from plan_marks import NAMES, TAGS, marks
+    NAMES[1][0] = ("Kids room", 9.0, 20.4)                      # clear of the second study desk
+    tags = [TAGS[0], [t for t in TAGS[1] if t[:2] not in (("TV unit", 1.6), ("Wardrobe", 4.6))]
+            + [("Study desk 1", 2.0, 9.6, 2.6), ("Study desk 2", 2.0, 20.3, 2.6), ("Low cabinets", 1.6, 14.95, 2.2), ("Wardrobe", 6.75, 23.1, 7)]]
     json.dump(marks(sc, SIDE, house["lift"], tags), open(out + ".json", "w"), ensure_ascii=False)
     sc.cycles.max_bounces, sc.cycles.transparent_max_bounces, sc.cycles.use_denoising = 6, 14, True
     sc.cycles.sample_clamp_indirect = 6

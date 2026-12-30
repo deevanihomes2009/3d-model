@@ -61,7 +61,7 @@ def dress(im, k, t):
     name, size, fl = SHOTS[k][:3]
     e, look = camera(k, t)
     fl = 1 if e[2] > STOREY[0] + 3.4 else 0
-    im = Image.fromarray((np.asarray(im, np.float32) * (1 - SHADE)).astype(np.uint8)).convert("RGBA")
+    im = Image.fromarray((255 * (np.asarray(im, np.float32) / 255) ** 0.86 * (1 - SHADE)).astype(np.uint8)).convert("RGBA")
     p = PLANS[fl].copy()
     d = ImageDraw.Draw(p)
     x, y = px(e[0], e[1])

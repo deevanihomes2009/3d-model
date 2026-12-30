@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "blender": {
+      "command": "bash",
+      "args": ["scripts/blender-mcp.sh"],
+      "env": {
+        "BLENDER_MCP_DISABLE_TELEMETRY": "1"
+      }
+    }
+  }
+}

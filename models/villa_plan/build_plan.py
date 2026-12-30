@@ -974,102 +974,108 @@ def make_scene():
     return sc
 
 
-scene = make_scene()
-M = make_materials(make_textures())
-COL = []
-for title in ("Ground floor", "First floor"):
-    c = bpy.data.collections.new(title)
-    scene.collection.children.link(c)
-    COL.append(c)
-OBJ = {}
-for fl in (0, 1):
-    tag = ("Ground floor", "First floor")[fl]
-    z = STOREY[0] * fl
-    rooms = [r for r in ROOMS if r["floor"] == fl]
-    shell, fit, top = Build(tag + " - shell"), Build(tag + " - furniture"), Build(tag + " - above 7 ft")
-    if fl == 0:
-        plate(shell, [(0, -10, 34.375, 75.25)], [], -0.6, 0, None)
-    else:
-        plate(shell, SLAB1, VOIDS, -SLAB, 0, None)
-    solids(shell, bands(fl), rooms, ["ceil", "ceil", "cut"])
-    # Floor finishes room by room, then door thresholds
-    holes = [(29.875, 19.375, 33.625, 23.375), (28.375, 40.5, 33.625, 45.75)] if fl == 0 else VOIDS
-    area = [(0, -10, 34.375, 75.25)] if fl == 0 else SLAB1
-    xs = np.unique([v for r in [q["rect"] for q in rooms] + holes + area for v in (r[0], r[2])])
-    ys = np.unique([v for r in [q["rect"] for q in rooms] + holes + area for v in (r[1], r[3])])
-    inside = lambda r, x, y: r[0] < x < r[2] and r[1] < y < r[3]  # noqa: E731
-    for i in range(len(xs) - 1):
-        for j in range(len(ys) - 1):
-            x, y = (xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2
-            if not any(inside(a, x, y) for a in area) or (fl and any(inside(h, x, y) for h in holes)):
-                continue
-            hit = [r["finish"] for r in rooms if inside(r["rect"], x, y) and r["finish"]]
-            key = hit[-1] if hit else ("parking" if fl == 0 and (y < 7 or y > 65.25 or x < 20.375 and y < 52.5 or x < 17) else "marble")
-            shell.add([(xs[i], ys[j], 0.05), (xs[i + 1], ys[j], 0.05), (xs[i + 1], ys[j + 1], 0.05), (xs[i], ys[j + 1], 0.05)], [(0, 1, 2, 3)], key)
-    openings(shell, fl)
-    lift(shell)
-    steps, flight = Build(tag + " - stair"), Build(tag + " - stair top")
-    stair(steps, flight, (1, 3)[fl], RISE[fl], (4, 6)[fl])
-    if fl == 0:
-        boundary(shell)
-        ground_furniture(fit)
-    else:
-        first_furniture(fit)
-        railing(shell, [(.15, -0.1), (.15, -1.65), (7.3, -1.65)])
-        railing(shell, [(12.55, -2.75), (12.55, -5.6), (34.2, -5.6), (34.2, -0.1)])
-        railing(shell, [(.15, 65.35), (.15, 70.1), (34.2, 70.1), (34.2, 65.35)])
-        railing(shell, [(24.6, 34.5), (24.6, 36.2), (27.3, 36.2)])
-    H = STOREY[fl] - SLAB
-    solids(top, [(CUT, H, WALLS[fl], C_COMMON, [])], rooms, ["cut"])
-    roofed = [r["rect"] for r in rooms if r["finish"] not in ("herringbone", None) and r["name"] not in ("Shaft", "Lift", "Front garden strip", "Parking")]
-    if fl == 0:
-        roofed += [(.75, 0, 20.375, 65.25)]
-    plate(top.at(), roofed, holes[-2:] if fl else [], H - 0.02, H, None, "ceil")
-    OBJ[tag] = [b.done(COL[fl], z) for b in (shell, fit, top, steps, flight)]
+def main():
+    global scene, M, COL, OBJ, SIDE, LIFT0, LIFT1
+    scene = make_scene()
+    M = make_materials(make_textures())
+    COL = []
+    for title in ("Ground floor", "First floor"):
+        c = bpy.data.collections.new(title)
+        scene.collection.children.link(c)
+        COL.append(c)
+    OBJ = {}
+    for fl in (0, 1):
+        tag = ("Ground floor", "First floor")[fl]
+        z = STOREY[0] * fl
+        rooms = [r for r in ROOMS if r["floor"] == fl]
+        shell, fit, top = Build(tag + " - shell"), Build(tag + " - furniture"), Build(tag + " - above 7 ft")
+        if fl == 0:
+            plate(shell, [(0, -10, 34.375, 75.25)], [], -0.6, 0, None)
+        else:
+            plate(shell, SLAB1, VOIDS, -SLAB, 0, None)
+        solids(shell, bands(fl), rooms, ["ceil", "ceil", "cut"])
+        # Floor finishes room by room, then door thresholds
+        holes = [(29.875, 19.375, 33.625, 23.375), (28.375, 40.5, 33.625, 45.75)] if fl == 0 else VOIDS
+        area = [(0, -10, 34.375, 75.25)] if fl == 0 else SLAB1
+        xs = np.unique([v for r in [q["rect"] for q in rooms] + holes + area for v in (r[0], r[2])])
+        ys = np.unique([v for r in [q["rect"] for q in rooms] + holes + area for v in (r[1], r[3])])
+        inside = lambda r, x, y: r[0] < x < r[2] and r[1] < y < r[3]  # noqa: E731
+        for i in range(len(xs) - 1):
+            for j in range(len(ys) - 1):
+                x, y = (xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2
+                if not any(inside(a, x, y) for a in area) or (fl and any(inside(h, x, y) for h in holes)):
+                    continue
+                hit = [r["finish"] for r in rooms if inside(r["rect"], x, y) and r["finish"]]
+                key = hit[-1] if hit else ("parking" if fl == 0 and (y < 7 or y > 65.25 or x < 20.375 and y < 52.5 or x < 17) else "marble")
+                shell.add([(xs[i], ys[j], 0.05), (xs[i + 1], ys[j], 0.05), (xs[i + 1], ys[j + 1], 0.05), (xs[i], ys[j + 1], 0.05)], [(0, 1, 2, 3)], key)
+        openings(shell, fl)
+        lift(shell)
+        steps, flight = Build(tag + " - stair"), Build(tag + " - stair top")
+        stair(steps, flight, (1, 3)[fl], RISE[fl], (4, 6)[fl])
+        if fl == 0:
+            boundary(shell)
+            ground_furniture(fit)
+        else:
+            first_furniture(fit)
+            railing(shell, [(.15, -0.1), (.15, -1.65), (7.3, -1.65)])
+            railing(shell, [(12.55, -2.75), (12.55, -5.6), (34.2, -5.6), (34.2, -0.1)])
+            railing(shell, [(.15, 65.35), (.15, 70.1), (34.2, 70.1), (34.2, 65.35)])
+            railing(shell, [(24.6, 34.5), (24.6, 36.2), (27.3, 36.2)])
+        H = STOREY[fl] - SLAB
+        solids(top, [(CUT, H, WALLS[fl], C_COMMON, [])], rooms, ["cut"])
+        roofed = [r["rect"] for r in rooms if r["finish"] not in ("herringbone", None) and r["name"] not in ("Shaft", "Lift", "Front garden strip", "Parking")]
+        if fl == 0:
+            roofed += [(.75, 0, 20.375, 65.25)]
+        plate(top.at(), roofed, holes[-2:] if fl else [], H - 0.02, H, None, "ceil")
+        OBJ[tag] = [b.done(COL[fl], z) for b in (shell, fit, top, steps, flight)]
 
-# Both floors side by side on one base, the way the plans are read. SIDE = 0 would stack them again.
-SIDE, LIFT0, LIFT1 = 45.0, 0.6, SLAB
-for o in OBJ["Ground floor"]:
-    o.location.z = LIFT0 * FT
-for o in OBJ["First floor"]:
-    o.location = (SIDE * FT, 0, LIFT1 * FT)
-for fl in (0, 1):                                                  # full-height parts stay in the file, switched off
-    for o in (OBJ["Ground floor"], OBJ["First floor"])[fl][2:5:2]:
-        o.hide_render = True
-        o.hide_set(True)
-for o in OBJ["Ground floor"][3:]:                                  # the stair coming up from below, seen through the first floor
-    c = bpy.data.objects.new("First floor - " + o.name.split(" - ")[1] + " from below", o.data)
-    c.location = (SIDE * FT, 0, (LIFT1 - STOREY[0]) * FT)
-    COL[1].objects.link(c)
-base = Build("Base")
-plate(base.at(), [(-600, -600, 700, 700)], [(SIDE + a, y0, SIDE + c, y1) for a, y0, c, y1 in VOIDS], -0.02, 0, "base", "base")
-D = -STOREY[0]
-for a, y0, c, y1 in ((21.125, 27.25, 33.625, 39.75), VOIDS[3], VOIDS[4]):
-    a, c = a + SIDE, c + SIDE
-    for q in (((a, y0), (c, y0)), ((c, y0), (c, y1)), ((c, y1), (a, y1)), ((a, y1), (a, y0))):
-        (p, u) = q
-        base.add([(*p, D), (*u, D), (*u, 0), (*p, 0)], [(3, 2, 1, 0)], "wall")
-    base.add([(a, y0, D), (c, y0, D), (c, y1, D), (a, y1, D)], [(0, 1, 2, 3)], "marble")
-base.done(scene.collection)
+    # Both floors side by side on one base, the way the plans are read. SIDE = 0 would stack them again.
+    SIDE, LIFT0, LIFT1 = 45.0, 0.6, SLAB
+    for o in OBJ["Ground floor"]:
+        o.location.z = LIFT0 * FT
+    for o in OBJ["First floor"]:
+        o.location = (SIDE * FT, 0, LIFT1 * FT)
+    for fl in (0, 1):                                                  # full-height parts stay in the file, switched off
+        for o in (OBJ["Ground floor"], OBJ["First floor"])[fl][2:5:2]:
+            o.hide_render = True
+            o.hide_set(True)
+    for o in OBJ["Ground floor"][3:]:                                  # the stair coming up from below, seen through the first floor
+        c = bpy.data.objects.new("First floor - " + o.name.split(" - ")[1] + " from below", o.data)
+        c.location = (SIDE * FT, 0, (LIFT1 - STOREY[0]) * FT)
+        COL[1].objects.link(c)
+    base = Build("Base")
+    plate(base.at(), [(-600, -600, 700, 700)], [(SIDE + a, y0, SIDE + c, y1) for a, y0, c, y1 in VOIDS], -0.02, 0, "base", "base")
+    D = -STOREY[0]
+    for a, y0, c, y1 in ((21.125, 27.25, 33.625, 39.75), VOIDS[3], VOIDS[4]):
+        a, c = a + SIDE, c + SIDE
+        for q in (((a, y0), (c, y0)), ((c, y0), (c, y1)), ((c, y1), (a, y1)), ((a, y1), (a, y0))):
+            (p, u) = q
+            base.add([(*p, D), (*u, D), (*u, 0), (*p, 0)], [(3, 2, 1, 0)], "wall")
+        base.add([(a, y0, D), (c, y0, D), (c, y1, D), (a, y1, D)], [(0, 1, 2, 3)], "marble")
+    base.done(scene.collection)
 
-with open(os.path.join(HERE, "rooms.json"), "w") as fh:
-    json.dump([dict(offset=[r["floor"] * SIDE * FT, (LIFT0, LIFT1)[r["floor"]] * FT], floor=r["floor"], name=r["name"], size=r["size"], rect=[round(v * FT, 3) for v in r["rect"]]) for r in ROOMS], fh, ensure_ascii=False)
-world = bpy.data.worlds.new("Villa plan sky")
-scene.world = world
-world.use_nodes = True
-bg = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
-bg.inputs[0].default_value, bg.inputs[1].default_value = (0.84, 0.90, 1.0, 1), 0.8
-sun = bpy.data.lights.new("Sun", "SUN")
-sun.energy, sun.angle, sun.color = 3.0, 0.14, (1, 0.94, 0.85)
-sun_ob = bpy.data.objects.new("Sun", sun)
-sun_ob.rotation_euler = (math.radians(32), 0, math.radians(-38))      # high, over the front-left corner
-scene.collection.objects.link(sun_ob)
-scene.render.engine = "CYCLES"
-scene.view_settings.view_transform = "AgX"
-scene.view_settings.exposure = 0.25
-try:
-    scene.view_settings.look = "AgX - Medium High Contrast"
-except TypeError:
-    pass
-bpy.context.view_layer.update()
-print("Built", SCENE, {o.name: len(o.data.polygons) for v in OBJ.values() for o in v})
+    with open(os.path.join(HERE, "rooms.json"), "w") as fh:
+        json.dump([dict(offset=[r["floor"] * SIDE * FT, (LIFT0, LIFT1)[r["floor"]] * FT], floor=r["floor"], name=r["name"], size=r["size"], rect=[round(v * FT, 3) for v in r["rect"]]) for r in ROOMS], fh, ensure_ascii=False)
+    world = bpy.data.worlds.new("Villa plan sky")
+    scene.world = world
+    world.use_nodes = True
+    bg = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
+    bg.inputs[0].default_value, bg.inputs[1].default_value = (0.84, 0.90, 1.0, 1), 0.8
+    sun = bpy.data.lights.new("Sun", "SUN")
+    sun.energy, sun.angle, sun.color = 3.0, 0.14, (1, 0.94, 0.85)
+    sun_ob = bpy.data.objects.new("Sun", sun)
+    sun_ob.rotation_euler = (math.radians(32), 0, math.radians(-38))      # high, over the front-left corner
+    scene.collection.objects.link(sun_ob)
+    scene.render.engine = "CYCLES"
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.exposure = 0.25
+    try:
+        scene.view_settings.look = "AgX - Medium High Contrast"
+    except TypeError:
+        pass
+    bpy.context.view_layer.update()
+    print("Built", SCENE, {o.name: len(o.data.polygons) for v in OBJ.values() for o in v})
+
+
+if __name__ == "__main__":
+    main()

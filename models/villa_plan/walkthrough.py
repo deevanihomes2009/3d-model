@@ -351,7 +351,7 @@ def frames(work, out, shots):
                 c = np.asarray(Image.open(os.path.join(work, "keys", names[i] + ".png")).convert("RGB"), np.float32)
                 p = positions(sc, k, at[i], tmp)
                 d = np.linalg.norm(p - np.array(camera(k, at[i])[0]) * FT, axis=-1)
-                edge = maximum_filter(d, 3) - minimum_filter(d, 3) > 0.04 * d + 0.05
+                edge = maximum_filter(d, 7) - minimum_filter(d, 7) > 0.09 * d + 0.05
                 store[i] = c, p, edge
             return store[i]
         n = round(SHOTS[k][3] * FPS)
@@ -366,17 +366,19 @@ def frames(work, out, shots):
             P = positions(sc, k, t, tmp)
             dist = np.linalg.norm(P - np.array(camera(k, t)[0]) * FT, axis=-1)
             near = 0.02 + 0.012 * dist
-            col, wt = np.zeros(P.shape, np.float32), np.zeros(P.shape[:2], np.float32)
+            col, wt, clean = np.zeros(P.shape, np.float32), np.zeros(P.shape[:2], np.float32), np.zeros(P.shape[:2], bool)
             use = [(i, 1 - s), (i + 1, s)] + [(m, 0.002) for m in (i - 1, i + 2) if 0 <= m < len(kt)]
             use += [(m, 0.004 / (1 + 20 * abs(at[m] - t))) for m in range(len(kt), len(at))]                  # only matter where the others are blind
             for m, w in use:
                 c, q, edge = key(m)
                 ok, x, y, xi, yi = seen(k, at[m], q, P, near)
-                g = ok * (w + 1e-4) * np.where(edge[yi, xi], 0.12, 1)
+                clean |= ok & ~edge[yi, xi]
+                g = ok * (w + 1e-4) * np.where(edge[yi, xi], 3e-4, 1)
                 for ch in range(3):
                     col[..., ch] += g * map_coordinates(c[..., ch], [y, x], order=1, mode="nearest")
                 wt += g
-            hole = wt <= 0
+            rim = maximum_filter(dist, 5) - minimum_filter(dist, 5) > 0.07 * dist + 0.05
+            hole = (wt <= 0) | (~clean & ~rim)                                                              # an outline left behind by something that has moved on
             col /= np.maximum(wt, 1e-9)[..., None]
             if hole.any():
                 idx = distance_transform_edt(hole, return_distances=False, return_indices=True)

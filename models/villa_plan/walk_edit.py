@@ -57,7 +57,7 @@ def panel():
 SHADE = panel()
 
 
-def dress(im, k, t):
+def dress(im, k, t, ink=1.0):
     name, size, fl = SHOTS[k][:3]
     e, look = camera(k, t)
     fl = 1 if e[2] > STOREY[0] + 3.4 else 0
@@ -75,8 +75,12 @@ def dress(im, k, t):
     im.alpha_composite(p, (W - p.width - 26, H - p.height - 44))
     d = ImageDraw.Draw(im)
     d.text((W - p.width / 2 - 26, H - 24), ("Ground floor", "First floor")[fl], font=font(16, True), fill=(255, 255, 255, 255), anchor="mm")
+    words = Image.new("RGBA", im.size, (255, 255, 255, 0))
+    d = ImageDraw.Draw(words)
     d.text((44, H - 78), name, font=font(38, True), fill=(255, 255, 255, 255), anchor="lm")
     d.text((45, H - 40), size, font=font(21), fill=(235, 225, 208, 255), anchor="lm")
+    words.putalpha(words.getchannel("A").point(lambda v: round(v * ink)))
+    im.alpha_composite(words)
     return np.asarray(im.convert("RGB"), np.float32)
 
 
@@ -102,7 +106,8 @@ def main(folder, plan, out, first=0, last=len(SHOTS) - 1):
             n = 72
         else:
             n = round(SHOTS[k][3] * FPS)
-            seq = (dress(Image.open(os.path.join(folder, f"f{start[k] + i:05d}.jpg")).convert("RGB"), k, i / (n - 1)) for i in range(n))
+            seq = (dress(Image.open(os.path.join(folder, f"f{start[k] + i:05d}.jpg")).convert("RGB"), k, i / (n - 1),
+                         min(1, max(0, min(i - FADE + 2, n - FADE + 2 - i) / 8))) for i in range(n))
         hold = []
         for i, f in enumerate(seq):
             if i < len(tail):

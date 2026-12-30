@@ -3,8 +3,10 @@
     python walkthrough.py scene  WORK             build the house as one building
     python walkthrough.py stills WORK OUT 0,3@.5  check pictures of given shots (and moments)
     python walkthrough.py keys   WORK [SHOT...]   path-traced key views along the route
+    python walkthrough.py gaps   WORK [SHOT...]   find spots no key view sees and plan extra views for them (then run keys again)
     python walkthrough.py frames WORK OUT [SHOT..] all film frames, built from the key views
 """
+import json
 import math
 import os
 import random
@@ -186,6 +188,11 @@ def key_times(shot):
     return np.linspace(0, 1, max(5, round(move / 2.3), round(turn / 13)) + 1)
 
 
+def extra_times(work, shot):
+    p = os.path.join(work, f"extra_{shot}.json")
+    return json.load(open(p)) if os.path.exists(p) else []
+
+
 def keys(work, shots):
     """Fully path-traced views along the route."""
     sc = open_scene(work)
@@ -195,8 +202,10 @@ def keys(work, shots):
     c.sample_clamp_indirect, c.sample_clamp_direct, c.caustics_reflective, c.caustics_refractive = 3, 12, False, False
     sc.render.resolution_x, sc.render.resolution_y = 1280, 720
     for k in shots:
-        for i, t in enumerate(key_times(k)):
-            p = os.path.join(work, "keys", f"k{k:02d}_{i:02d}.png")
+        views = [(f"k{k:02d}_{i:02d}", t) for i, t in enumerate(key_times(k))]
+        views += [(f"x{k:02d}_{round(t * 1000):04d}", t) for t in extra_times(work, k)]
+        for i, t in views:
+            p = os.path.join(work, "keys", i + ".png")
             if os.path.exists(p):
                 continue
             aim(sc, k, t)
@@ -272,7 +281,9 @@ def positions(sc, shot, t, tmp):
     a = np.empty(w * h * im.channels, np.float32)
     im.pixels.foreach_get(a)
     bpy.data.images.remove(im)
-    return a.reshape(h, w, -1)[::-1, :, :3] - OFF
+    p = a.reshape(h, w, -1)[::-1, :, :3] - OFF
+    sky = np.abs(np.linalg.norm(p, axis=-1) - 400) < 0.5
+    return np.where(sky[..., None], p + np.float32(np.array(camera(shot, t)[0]) * FT), p)             # the sky moves along with the eye
 
 
 def project(shot, t, p):
@@ -285,6 +296,43 @@ def project(shot, t, p):
     return 639.5 + f * q[..., 0] / -z, 359.5 - f * q[..., 1] / -z, q[..., 2] < -0.02
 
 
+def seen(shot, t, view, P, near):
+    """Which of the points P the view at t shows, given that view's own position picture."""
+    x, y, front = project(shot, t, P)
+    xi, yi = np.rint(x).astype(int), np.rint(y).astype(int)
+    ok = front & (xi >= 0) & (xi < 1280) & (yi >= 0) & (yi < 720)
+    xi, yi = np.clip(xi, 0, 1279), np.clip(yi, 0, 719)
+    return ok & (np.linalg.norm(view[yi, xi] - P, axis=-1) < near), x, y, xi, yi
+
+
+def gaps(work, shots, step=6, most=5, enough=600):
+    """Choose extra key views, worst gap first, until no visible patch is left unseen."""
+    from scipy.ndimage import binary_opening
+    sc = position_scene(work)
+    for k in shots:
+        n, kt, tmp = round(SHOTS[k][3] * FPS), key_times(k), os.path.join(work, f"gap_{k}.exr")
+        ts = [min(j, n - 1) / (n - 1) for j in range(0, n + step - 1, step)]
+        P = [positions(sc, k, t, tmp) for t in ts]
+        near = [0.02 + 0.012 * np.linalg.norm(p - np.array(camera(k, t)[0]) * FT, axis=-1) for p, t in zip(P, ts)]
+        left = [np.ones(p.shape[:2], bool) for p in P]
+        for t in kt:
+            v = positions(sc, k, t, tmp)
+            for a, p in enumerate(P):
+                left[a] &= ~seen(k, t, v, p, near[a])[0]
+        extra, was = [], None
+        while True:
+            size = [int(binary_opening(m, np.ones((5, 5))).sum()) for m in left]
+            was = was or size
+            b = int(np.argmax(size))
+            if size[b] < enough or len(extra) == most or ts[b] in extra:
+                break
+            extra.append(ts[b])
+            for a, p in enumerate(P):
+                left[a] &= ~seen(k, ts[b], P[b], p, near[a])[0]
+        json.dump(sorted(extra), open(os.path.join(work, f"extra_{k}.json"), "w"))
+        print("gaps", k, "worst patch", max(was), "->", max(size), "px, extra views", [round(t, 2) for t in sorted(extra)], flush=True)
+
+
 def frames(work, out, shots):
     """Every film frame, assembled from the key views by exact position."""
     from PIL import Image
@@ -292,15 +340,17 @@ def frames(work, out, shots):
     sc = position_scene(work)
     start = np.cumsum([0] + [round(s[3] * FPS) for s in SHOTS])
     for k in shots:
-        kt = key_times(k)
+        kt, ex = key_times(k), extra_times(work, k)
+        names = [f"k{k:02d}_{i:02d}" for i in range(len(kt))] + [f"x{k:02d}_{round(t * 1000):04d}" for t in ex]
+        at = list(kt) + ex
         tmp = os.path.join(work, f"pos_{k}.exr")
         store = {}
 
         def key(i):
             if i not in store:
-                c = np.asarray(Image.open(os.path.join(work, "keys", f"k{k:02d}_{i:02d}.png")).convert("RGB"), np.float32)
-                p = positions(sc, k, kt[i], tmp)
-                d = np.linalg.norm(p - np.array(camera(k, kt[i])[0]) * FT, axis=-1)
+                c = np.asarray(Image.open(os.path.join(work, "keys", names[i] + ".png")).convert("RGB"), np.float32)
+                p = positions(sc, k, at[i], tmp)
+                d = np.linalg.norm(p - np.array(camera(k, at[i])[0]) * FT, axis=-1)
                 edge = maximum_filter(d, 3) - minimum_filter(d, 3) > 0.04 * d + 0.05
                 store[i] = c, p, edge
             return store[i]
@@ -317,15 +367,11 @@ def frames(work, out, shots):
             dist = np.linalg.norm(P - np.array(camera(k, t)[0]) * FT, axis=-1)
             near = 0.02 + 0.012 * dist
             col, wt = np.zeros(P.shape, np.float32), np.zeros(P.shape[:2], np.float32)
-            for m, w in ((i, 1 - s), (i + 1, s), (i - 1, 0.002), (i + 2, 0.002)):
-                if not 0 <= m < len(kt):
-                    continue
+            use = [(i, 1 - s), (i + 1, s)] + [(m, 0.002) for m in (i - 1, i + 2) if 0 <= m < len(kt)]
+            use += [(m, 0.004 / (1 + 20 * abs(at[m] - t))) for m in range(len(kt), len(at))]                  # only matter where the others are blind
+            for m, w in use:
                 c, q, edge = key(m)
-                x, y, front = project(k, kt[m], P)
-                xi, yi = np.rint(x).astype(int), np.rint(y).astype(int)
-                ok = front & (xi >= 0) & (xi < 1280) & (yi >= 0) & (yi < 720)
-                xi, yi = np.clip(xi, 0, 1279), np.clip(yi, 0, 719)
-                ok &= np.linalg.norm(q[yi, xi] - P, axis=-1) < near
+                ok, x, y, xi, yi = seen(k, at[m], q, P, near)
                 g = ok * (w + 1e-4) * np.where(edge[yi, xi], 0.12, 1)
                 for ch in range(3):
                     col[..., ch] += g * map_coordinates(c[..., ch], [y, x], order=1, mode="nearest")
@@ -352,6 +398,8 @@ if __name__ == "__main__":
         stills(work, os.path.abspath(sys.argv[3]), sys.argv[4].split(","))
     elif job == "keys":
         keys(work, [int(v) for v in sys.argv[3:]] or range(len(SHOTS)))
+    elif job == "gaps":
+        gaps(work, [int(v) for v in sys.argv[3:]] or range(len(SHOTS)))
     elif job == "frames":
         os.makedirs(sys.argv[3], exist_ok=True)
         frames(work, os.path.abspath(sys.argv[3]), [int(v) for v in sys.argv[4:]] or range(len(SHOTS)))

@@ -63,6 +63,7 @@ if __name__ == "__main__":
     import camera_frame
     import render_batch
     out, width, samples = os.path.abspath(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
+    lux.KIDS_OPEN = (0,)                                       # the wardrobe door beside study desk 2 has room to open
     house = lux.build(SIDE)
     studio(house)
     sc = house["scene"]
@@ -73,8 +74,8 @@ if __name__ == "__main__":
     bpy.context.view_layer.update()
     from plan_marks import NAMES, TAGS, marks
     NAMES[1][0] = ("Kids room", 9.0, 20.4)                      # clear of the second study desk
-    tags = [TAGS[0], [t for t in TAGS[1] if t[:2] not in (("TV unit", 1.6), ("Wardrobe", 4.6))]
-            + [("Study desk 1", 2.0, 9.6, 2.6), ("Study desk 2", 2.0, 20.3, 2.6), ("Low cabinets", 1.6, 14.95, 2.2), ("Wardrobe", 6.75, 23.1, 7)]]
+    tags = [TAGS[0], [t for t in TAGS[1] if t[:2] != ("TV unit", 1.6)]
+            + [("Study desk 1", 2.0, 9.6, 2.6), ("Study desk 2", 2.0, 18.25, 2.6), ("Low cabinets", 1.6, 13.9, 2.2)]]
     json.dump(marks(sc, SIDE, house["lift"], tags), open(out + ".json", "w"), ensure_ascii=False)
     sc.cycles.max_bounces, sc.cycles.transparent_max_bounces, sc.cycles.use_denoising = 6, 14, True
     sc.cycles.sample_clamp_indirect = 6

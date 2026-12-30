@@ -451,15 +451,40 @@ def bed(b, x0, y0, x1, y1, face, key="v_navy", head="ivoryf", c2="v_gold"):
     pillow(b, 0, h - 1.85, 2.05, 1.9, 0.85, 0.45, c2, 0.55)
 
 
-def wardrobe(b, x0, y0, x1, y1, face, top, key="veneer"):
+KIDS_OPEN = ()          # wardrobe doors shown open in the children's room, counted from the wall
+
+
+def wardrobe(b, x0, y0, x1, y1, face, top, key="veneer", ajar=()):
     w, d, cx, cy = frame_of(x0, y0, x1, y1, face)
     b.at(cx, cy, 0.05, face)
-    b.tall(-w / 2, -d / 2 + 0.09, 0, w / 2, d / 2, top, key)
     n = max(2, round(w / 1.75))
     s = w / n
+    if not ajar:
+        b.tall(-w / 2, -d / 2 + 0.09, 0, w / 2, d / 2, top, key)
     for i in range(n):
         u = -w / 2 + i * s
+        if ajar and i not in ajar:
+            b.tall(u, -d / 2 + 0.09, 0, u + s, d / 2, top, key)
+        elif ajar:                                                  # open bay: oak lining, shelves, hanging clothes
+            b.tall(u, d / 2 - 0.05, 0, u + s, d / 2, top, "oak")
+            for a in (u, u + s - 0.05):
+                b.tall(a, -d / 2 + 0.09, 0, a + 0.05, d / 2, top, "oak")
+            b.tall(u, -d / 2 + 0.09, 6.88, u + s, d / 2, 6.98, key)
+            for h in (0.15, 1.2, 2.25, top - 0.06):
+                b.tall(u + 0.05, -d / 2 + 0.12, h, u + s - 0.05, d / 2 - 0.05, h + 0.06, "oak")
+            b.rod((u + 0.05, 0.1, 6.55), (u + s - 0.05, 0.1, 6.55), 0.035, "black", 10)
+            for k, c in enumerate(("linen", "taupef", "white", "greige", "beige", "taupef", "linen")):
+                puff(b, u + 0.14 + k * 0.22, -0.5, 3.5 + 0.25 * (k % 3), u + 0.31 + k * 0.22, 0.62, 6.5, c, 4)
+            for h in (0.21, 1.26):
+                for k, c in enumerate(("beige", "white", "taupef")):
+                    puff(b, u + 0.2, -0.5, h + k * 0.2, u + s - 0.25, 0.5, h + 0.2 + k * 0.2, c, 5)
         for lo, hi in ((0.2, 6.93), (7.02, top - 0.03)):
+            if i in ajar and lo < 7:                                # swung open 80 degrees, hinge on the wall side
+                c, sn = math.cos(math.radians(80)), math.sin(math.radians(80))
+                for t0, t1, k in ((0, 0.075, key), (-0.015, 0, "oak")):
+                    q = [(u + 0.12 + r * c - t * sn, -d / 2 - r * sn - t * c) for r, t in ((0, t0), (s - 0.024, t0), (s - 0.024, t1), (0, t1))]
+                    b.add([(*v, h) for h in (lo, hi) for v in q], [(0, 1, 2, 3), (7, 6, 5, 4)] + [(j, j + 4, (j + 1) % 4 + 4, (j + 1) % 4) for j in range(4)], k)
+                continue
             b.tall(u + 0.012, -d / 2, lo, u + s - 0.012, -d / 2 + 0.09, hi, key)
             e = u + s - 0.1 if i % 2 == 0 else u + 0.06
             b.tall(e, -d / 2 - 0.035, lo, e + 0.04, -d / 2, hi, "gold")
@@ -905,11 +930,11 @@ def dried_flowers(b, x, y, z, scale=1.0):
 
 
 def study_place(z, far):
-    """One boy's corner shelf tower, floating desk and chair on the west wall; far mirrors it to the wardrobe end."""
+    """One boy's corner shelf tower, floating desk and chair on the west wall; far mirrors it, stopping 2 feet short of the wardrobe so its doors open."""
     top = H[1] - 0.56
 
     def y(v):
-        return 29.9 - v if far else v
+        return 27.85 - v if far else v
 
     def box(x0, y0, z0, x1, y1, z1, key, put=z.box, *more):
         put(x0, min(y(y0), y(y1)), z0, x1, max(y(y0), y(y1)), z1, key, *more)
@@ -948,37 +973,35 @@ def study_place(z, far):
 
 
 def kids_room(z):
-    """Light oak, white and black, for two boys: a desk with a corner shelf tower at each end of the west wall, low cabinets between."""
+    """Light oak, white and black, for two boys: matching desks with shelf towers on the west wall, low cabinets between."""
     z.remap = {"gold": "black", "veneer": "oak", "calacatta": "white"}
     z.top.remap = dict(z.remap)
     for far in (False, True):
         study_place(z, far)
     # Floating white cabinets with an oak top and black pulls
     z.at()
-    z.box(.77, 11.2, 0.75, 2.12, 18.7, 2.02, "white")
-    z.box(.77, 11.2, 2.02, 2.24, 18.7, 2.1, "oak")
-    for i in range(4):
-        y0 = 11.2 + i * 1.875
-        z.box(2.12, y0 + 0.012, 0.76, 2.2, y0 + 1.863, 2.0, "white")
-        z.rod((2.27, y0 + 0.55, 1.82), (2.27, y0 + 1.32, 1.82), 0.022, "black", 8)
-        for y in (y0 + 0.57, y0 + 1.3):
+    z.box(.77, 11.2, 0.75, 2.12, 16.65, 2.02, "white")
+    z.box(.77, 11.2, 2.02, 2.24, 16.65, 2.1, "oak")
+    for i in range(3):
+        y0 = 11.2 + i * 5.45 / 3
+        z.box(2.12, y0 + 0.012, 0.76, 2.2, y0 + 1.805, 2.0, "white")
+        z.rod((2.27, y0 + 0.52, 1.82), (2.27, y0 + 1.29, 1.82), 0.022, "black", 8)
+        for y in (y0 + 0.54, y0 + 1.27):
             z.rod((2.2, y, 1.82), (2.27, y, 1.82), 0.016, "black", 6)
     # On the cabinets
-    z.box(1.05, 13.2, 2.1, 1.75, 14.2, 2.18, "white")
-    z.box(1.1, 13.26, 2.18, 1.7, 14.1, 2.25, "linen")
-    puff(z, 1.25, 13.4, 2.25, 1.55, 13.8, 2.42, "greige", 3)
-    dried_flowers(z, 1.45, 14.95, 2.1, 1.05)
-    mushroom_lamp(z, 1, 1.5, 16.4, 2.1)
-    z.at(.79, 14.95, 0, "E")
+    z.box(1.05, 12.6, 2.1, 1.75, 13.4, 2.18, "white")
+    z.box(1.1, 12.65, 2.18, 1.7, 13.33, 2.25, "linen")
+    puff(z, 1.25, 12.8, 2.25, 1.55, 13.15, 2.42, "greige", 3)
+    dried_flowers(z, 1.45, 13.9, 2.1, 1.05)
+    mushroom_lamp(z, 1, 1.5, 14.8, 2.1)
+    z.at(.79, 13.925, 0, "E")
     picture(z, 2.9, 3.9, "artk", 4.75)
     bed_wall(z, 1, (13.69, 9.4, 13.75, 19.4), "W", "oak")
     bed(z, 7.5, 11.4, 13.65, 17.4, "W", "taupef", "beige", "v_rust")
     for y0, y1 in ((17.65, 19), (9.8, 11.15)):
         side_table(z, 1, 12.15, y0, 13.65, y1, "W", False)
         mushroom_lamp(z, 1, 12.9, (y0 + y1) / 2, 1.71)
-    z.at()
-    z.tall(.77, 22.32, 0.05, 2.95, 24.08, H[1] - 0.62, "white")                # closed corner beside the second desk
-    wardrobe(z, 2.95, 22.35, 10.55, 24.08, "S", H[1] - 0.62, "white")
+    wardrobe(z, .8, 22.35, 8.4, 24.08, "S", H[1] - 0.62, "white", KIDS_OPEN)
     drapes(z, ("y", 6.625, 7), .95, 7.1, 1, H[1] - 0.56)
     rug(z, 5.0, 10.4, 10.6, 18.4, "k")
     flat_ceiling(z, 1, (.75, 7, 13.75, 22.35), [(x + d, y) for x in (3.2, 7.2, 11.2) for y in (9.6, 14.6, 19.6) for d in (-0.24, 0.24)], 0.55, 17, 75)

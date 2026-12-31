@@ -19,6 +19,29 @@ from build_plan import CUT, FT  # noqa: E402
 from mathutils import Matrix  # noqa: E402
 
 
+def smooth_turned(turned):
+    """Turned shapes with their profile eased through the given points; bends over 50 degrees stay crisp."""
+    def go(cx, cy, profile, key, n=20, *more, **kw):
+        p = [np.array(q, float) for q in profile]
+        def soft(k):
+            if not 0 < k < len(p) - 1:
+                return False
+            a, b = p[k] - p[k - 1], p[k + 1] - p[k]
+            return a @ b > 0.64 * np.linalg.norm(a) * np.linalg.norm(b)
+        out = [tuple(p[0])]
+        for k in range(len(p) - 1):
+            a, b = p[k], p[k + 1]
+            if soft(k) or soft(k + 1):
+                size = np.linalg.norm(b - a)
+                way = [(p[j + 1] - p[j - 1]) / np.linalg.norm(p[j + 1] - p[j - 1]) * size if soft(j) else b - a for j in (k, k + 1)]
+                for t in np.linspace(0, 1, 8)[1:-1]:
+                    q = (2 * t ** 3 - 3 * t ** 2 + 1) * a + (t ** 3 - 2 * t ** 2 + t) * way[0] + (3 * t ** 2 - 2 * t ** 3) * b + (t ** 3 - t ** 2) * way[1]
+                    out.append((max(0.001, q[0]), q[1]))
+            out.append(tuple(b))
+        turned(cx, cy, out, key, max(n, 64) if n > 16 else n, *more, **kw)
+    return go
+
+
 def start(name, looks=None):
     lux.LIGHTS.clear()
     lux.PLACED.clear()

@@ -14,7 +14,7 @@ import sys
 
 import numpy as np
 from PIL import Image, ImageFilter
-from site_room import FT, add_bevels, bpy, finish, lamp, lux, match_camera, render, start
+from site_room import FT, add_bevels, bpy, finish, lamp, lux, match_camera, render, smooth_turned, start
 from luxury import Zone, pillow, place, puff
 from mathutils.geometry import tessellate_polygon
 
@@ -1294,10 +1294,14 @@ def hanging(z, sc):
 
 
 def throw(sc, over):
-    """A knitted throw let fall over the sofa arm: real cloth simulation."""
-    n, m, w, h = 64, 84, 2.5, 4.3
-    c = np.array([9.55, -2.25, 3.35])
-    v = [((c[0] + (j / m - 0.5) * h) * FT, (c[1] + (i / n - 0.5) * w + 0.10 * math.sin(j * 0.13)) * FT, (c[2] + 0.02 * math.sin(i * 1.3) * math.cos(j * 0.7)) * FT) for j in range(m + 1) for i in range(n + 1)]
+    """A knitted throw let fall over the seat and its front edge: real cloth simulation."""
+    n, m, w, h = 60, 90, 1.8, 2.75                           # along the seat's depth: the side table stands right beside the arm
+    c, turn = np.array([8.62, -2.30, 2.2]), 0.09
+    v = []
+    for j in range(m + 1):
+        for i in range(n + 1):
+            a, b = (i / n - 0.5) * w + 0.05 * math.sin(j * 0.11), (0.5 - j / m) * h
+            v.append(((c[0] + a * math.cos(turn) - b * math.sin(turn)) * FT, (c[1] + a * math.sin(turn) + b * math.cos(turn)) * FT, (c[2] + 0.035 * math.sin(i * 0.42 + 0.02 * j)) * FT))
     f = [(j * (n + 1) + i, (j + 1) * (n + 1) + i, (j + 1) * (n + 1) + i + 1, j * (n + 1) + i + 1) for j in range(m) for i in range(n)]
     me = bpy.data.meshes.new("Throw")
     me.from_pydata(v, [], f)
@@ -1317,6 +1321,7 @@ def throw(sc, over):
     s = k.settings
     s.quality, s.mass, s.bending_stiffness, s.tension_stiffness, s.air_damping = 6, 0.35, 0.6, 12, 2
     k.collision_settings.distance_min, k.collision_settings.use_self_collision, k.collision_settings.self_distance_min = 0.006, True, 0.005
+    k.collision_settings.friction = 60                      # wool grips the seat instead of sliding off its front
     k.point_cache.frame_end = 70
     for fr in range(1, 71):
         sc.frame_set(fr)
@@ -1373,6 +1378,7 @@ if __name__ == "__main__":
         plaster(k, 0.07 if k in ("wall", "mould", "accent") else 0.12, 0.0012 if k in ("wall", "mould", "accent") else 0.004)
     bubbles()
     z, soft = Zone("Room"), Zone("Furniture")
+    z.turned, soft.turned = smooth_turned(z.turned), smooth_turned(soft.turned)
     building(z, sc)
     sofa_wall(z, sc)
     hanging(z, sc)

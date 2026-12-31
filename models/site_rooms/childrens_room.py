@@ -11,7 +11,7 @@ import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
-from site_room import CUT, FT, add_bevels, bp, bpy, finish, lamp, lux, match_camera, render, start  # noqa: F401
+from site_room import CUT, FT, add_bevels, bp, bpy, finish, lamp, lux, match_camera, render, smooth_turned, start  # noqa: F401
 from luxury import Zone, bed, mushroom_lamp, picture, puff, rug, side_table, dried_flowers, place
 
 W = 13.0                                       # study wall to bed wall
@@ -192,29 +192,6 @@ def books(z, x, y, h, seed, n=7, tall=0.8):
         z.box(x, y - d, h, x + t - 0.008, y, h + up, ("bk1", "bk2", "bk3", "bk4", "bk5", "linen", "bk3")[r.integers(7)])
         x += t
     return x
-
-
-def rounded(turned):
-    """Turned shapes with their profile eased through the given points; bends over 50 degrees stay crisp."""
-    def go(cx, cy, profile, key, n=20, *more, **kw):
-        p = [np.array(q, float) for q in profile]
-        def soft(k):
-            if not 0 < k < len(p) - 1:
-                return False
-            a, b = p[k] - p[k - 1], p[k + 1] - p[k]
-            return a @ b > 0.64 * np.linalg.norm(a) * np.linalg.norm(b)
-        out = [tuple(p[0])]
-        for k in range(len(p) - 1):
-            a, b = p[k], p[k + 1]
-            if soft(k) or soft(k + 1):
-                size = np.linalg.norm(b - a)
-                way = [(p[j + 1] - p[j - 1]) / np.linalg.norm(p[j + 1] - p[j - 1]) * size if soft(j) else b - a for j in (k, k + 1)]
-                for t in np.linspace(0, 1, 8)[1:-1]:
-                    q = (2 * t ** 3 - 3 * t ** 2 + 1) * a + (t ** 3 - 2 * t ** 2 + t) * way[0] + (3 * t ** 2 - 2 * t ** 3) * b + (t ** 3 - t ** 2) * way[1]
-                    out.append((max(0.001, q[0]), q[1]))
-            out.append(tuple(b))
-        turned(cx, cy, out, key, max(n, 64) if n > 16 else n, *more, **kw)
-    return go
 
 
 def ball(z, x, y, h, r, key, flat=(1, 1, 1), n=72):
@@ -637,7 +614,7 @@ if __name__ == "__main__":
     tint("oak", (1.80, 2.45, 2.95))                                                              # the browner walnut of the reference pictures
     tint("rugk", (0.80, 0.79, 0.77), 0.35)
     z = Zone("Children's room")
-    z.turned = rounded(z.turned)
+    z.turned = smooth_turned(z.turned)
     z.remap = {"gold": "black", "veneer": "oak", "calacatta": "white"}
     shell(z, view)
     curtains(z, view)

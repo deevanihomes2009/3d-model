@@ -1,5 +1,5 @@
 """First-floor living area: the sofa wall finished with raised arch mouldings, globe wall lights and one large picture.
-python living_room.py OUT.png WIDTH SAMPLES [--garden | --tv | --corner 1..7] [--option 1|2] [--art PICTURE.png] [--crop L B R T] [--maroon] [--brown] [--plain] [--paper WALLPAPER.png] [--cranes CRANES.png] [--save FILE.blend]
+python living_room.py OUT.png WIDTH SAMPLES [--garden | --tv | --corner 1..7] [--option 1|2] [--art PICTURE.png] [--crop L B R T] [--mustard|--maroon] [--beige] [--brown] [--plain] [--paper WALLPAPER.png] [--cranes CRANES.png] [--save FILE.blend]
 Views: the sofa wall, the planters and dining table (--garden), the TV wall (--tv); --brown is the second colour scheme.
 
 Sizes were read from the site photo and checked against the plan. X runs along the sofa wall from the children's-room corner,
@@ -38,7 +38,10 @@ TRAY, RING = (2.6, -16.6, 25.0, -4.4, 2.1), (4.0, -15.2, 23.6, -5.8, 1.8)
 MADE = os.path.join(os.environ.get("TMPDIR", "/tmp"), "living_room_maps")
 
 BROWN = "--brown" in sys.argv               # second colour scheme: brown sofas, oak veneer, coffee laminate, picture in earth tones
-MUSTARD = "--maroon" not in sys.argv          # the one accent colour: carved wall, crane panels, cushions, TV arch
+MUSTARD = "--maroon" not in sys.argv          # older schemes with one accent colour on carved wall, crane panels, cushions and TV arch
+CALM = BROWN and "--maroon" not in sys.argv and "--mustard" not in sys.argv     # current scheme: greige walls, brick-red and sage sofas, taupe oak, black metal, grey rug
+BEIGE = CALM and "--beige" in sys.argv         # its second version: beige side sofas, carved panel in the maroon of the main sofa
+PAIR = "sofa" if BEIGE else "v_sage2"
 SOFA = (0.55, 0.465, 0.365) if BROWN else (0.455, 0.545, 0.365)
 HILLS = (((226, 176, 156), (238, 212, 192)), ((46, 124, 128), (128, 178, 172)), ((222, 164, 62), (236, 200, 132)), ((190, 84, 52), (222, 146, 112)), ((30, 54, 88), (74, 104, 136))) if BROWN else \
         (((190, 204, 164), (216, 218, 192)), ((156, 178, 126), (200, 208, 170)), ((108, 134, 88), (166, 184, 134)), ((184, 158, 118), (212, 196, 164)), ((58, 82, 56), (112, 136, 92)))
@@ -67,6 +70,21 @@ LOOKS = {
     "amber": ((1.0, 0.80, 0.52), 0.12, 0, None, 1, None, dict(glow=2.0)),
     "onyx": ((1, 1, 1), 0.2, 0, "onyx", 1.6, None, dict(glow=0.55)), "bowl": ((0.52, 0.47, 0.40), 0.75), "page": ((0.80, 0.77, 0.70), 0.7), "cover": ((0.74, 0.70, 0.62), 0.5),
 }
+
+if CALM:
+    RED = (0.100, 0.0135, 0.0155) if BEIGE else (0.118, 0.0165, 0.0165)
+    METAL = ((0.020, 0.018, 0.017), 0.42, 0.4)
+    LOOKS.update({
+        "wall": ((0.468, 0.444, 0.408), 0.85), "mould": ((0.480, 0.456, 0.420), 0.7), "ceil": ((0.560, 0.535, 0.495), 0.9),
+        "v_brick": (RED, 0.80, 0, None, 1, "velvet_n", dict(sheen=0.12)), "v_sage2": ((0.205, 0.202, 0.148), 0.80, 0, None, 1, "velvet_n", dict(sheen=0.12)),
+        "accent": (RED, 0.62) if BEIGE else ((0.468, 0.444, 0.408), 0.85), "v_accent": (RED, 0.80, 0, None, 1, "velvet_n", dict(sheen=0.12)),
+        "hounds": ((1, 1, 1), 0.92, 0, f"{MADE}/hounds", 0.075, "linen_n", dict(sheen=0.2)),
+        "gold": METAL, "bronze": METAL, "darkbz": ((0.045, 0.040, 0.037), 0.55), "champ": ((0.62, 0.59, 0.545), 0.5),
+        "brass": ((0.70, 0.49, 0.25), 0.28, 1), "smoke": ((0.055, 0.050, 0.047), 0.35),
+        "lam": ((0.120, 0.078, 0.053), 0.45), "bead": ((0.085, 0.060, 0.044), 0.45, 0, None, 1, None, dict(coat=0.1)), "beige": ((0.520, 0.495, 0.455), 0.5),
+        "clay": ((0.36, 0.34, 0.31), 0.85), "dry": ((0.34, 0.30, 0.24), 0.9), "bowl": ((0.44, 0.42, 0.39), 0.75),
+        "opal": ((1.0, 0.91, 0.80), 0.3, 0, None, 1, None, dict(glow=2.2)),
+    })
 
 
 def plaster(key, amount=0.07, bump=0.0012):
@@ -126,6 +144,14 @@ def maps():
     comb = np.sin(190 * u + 1.6 * brush) * 0.5 + 0.5                                       # marks of a wide brush following the ribbons
     a = pale * (1 + 0.035 * brush + 0.03 * comb)[..., None] * (1 - k) + deep * (1 + 0.16 * brush + 0.22 * comb)[..., None] * k
     Image.fromarray(a.clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7)).save(f"{MADE}/art.png")
+    # houndstooth cloth for one cushion, four teeth to the tile
+    n = 128
+    j, i = np.mgrid[0:n, 0:n]
+    q, t = n // 4, (i % (n // 2), j % (n // 2))
+    a, b = t[0] < q, t[1] < q
+    k = np.where(a & b, True, np.where(~a & ~b, False, (t[0] + t[1]) % q < q // 2))
+    c = np.where(k[..., None], np.array((38, 36, 34.0)), np.array((176, 170, 160.0)))
+    Image.fromarray(c.astype(np.uint8)).resize((512, 512), Image.LANCZOS).save(f"{MADE}/hounds.jpg", quality=95)
     # rug 9' x 10': ribs that sweep round quarter circles, straight ribs in the spare corner
     s = 200
     w, h = 9 * s, 10 * s
@@ -140,6 +166,35 @@ def maps():
     hgt = rib * 0.75 + 0.12 * pile
     c = np.array((148, 134, 119)) + (np.array((186, 173, 157)) - np.array((148, 134, 119))) * rib[..., None]
     c = c * (1 + 0.075 * pile + 0.03 * noise(h, w, 1.6, rng))[..., None]
+    if CALM:                                                                               # hand-tufted art rug: big calm shapes, two accents, carved lines, a worn pile
+        wob = lambda p, a: noise(h, w, p, rng) * a
+        X, Y = x + wob(2.6, 0.10), y + wob(2.6, 0.10)
+        tone = lambda *v: np.array(v, float)
+        cloud, wear = noise(h, w, 1.7, rng), noise(h, w, 1.15, rng)
+        c = np.broadcast_to(tone(158, 152, 144), (h, w, 3)) * (1 + 0.07 * cloud)[..., None]
+        cut = np.zeros((h, w))
+        disc = lambda a, b, r: np.hypot(X - a, Y - b) - r
+
+        def lay(d, colour, rough=0.10):                                                    # d < 0 inside the shape; its rim is carved
+            nonlocal c, cut
+            k = np.clip(0.5 - d / 0.02, 0, 1)[..., None]
+            c = c * (1 - k) + tone(*colour) * (1 + rough * cloud + 0.05 * wear)[..., None] * k
+            cut = np.maximum(cut * (1 - k[..., 0]), np.clip(1 - np.abs(d) / 0.035, 0, 1))
+
+        lay(disc(-0.6, 10.6, 6.3), (72, 69, 66), 0.22)                                     # charcoal sweep in the near corner
+        lay(np.maximum(disc(-0.6, 10.6, 4.4), -disc(1.2, 11.4, 3.9)), (198, 191, 180))     # ivory crescent on it
+        lay(np.maximum(disc(6.9, 8.2, 2.35), X - 6.9), (106, 38, 36), 0.14)                # brick half moon
+        lay(np.maximum(disc(6.9, 8.2, 2.35), 6.95 - X), (122, 116, 108), 0.12)
+        lay(disc(8.4, 1.6, 4.1), (134, 118, 101) if BEIGE else (110, 106, 87), 0.14)                                     # sage at the far corner
+        lay(np.maximum(disc(8.4, 1.6, 2.7), -disc(9.4, 0.6, 2.5)), (190, 183, 172))
+        lay(disc(1.9, 2.1, 1.55), (186, 179, 168))
+        for a, b, r, x0, x1 in ((3.6, 12.2, 7.6, -1, 10), (3.6, 12.2, 7.75, -1, 10), (3.6, 12.2, 7.9, -1, 10)):   # three fine ink lines sweeping across
+            d = np.abs(disc(a, b, r)) - 0.018
+            k = np.clip(0.5 - d / 0.012, 0, 1)[..., None]
+            c = c * (1 - k) + tone(40, 38, 37) * k
+        fade = np.clip((wear - 1.15) / 0.9, 0, 0.55)[..., None]                            # worn through here and there
+        c = (c * (1 - fade) + tone(168, 162, 153) * fade) * (1 + 0.08 * pile)[..., None]
+        hgt = 0.8 - 0.7 * cut + 0.16 * pile
     Image.fromarray(c.clip(0, 255).astype(np.uint8)).save(f"{MADE}/rug.png")
     Image.fromarray(((hgt - hgt.min()) / np.ptp(hgt) * 255).astype(np.uint8)).save(f"{MADE}/rug_h.png")
 
@@ -454,23 +509,23 @@ def cushion(b, x0, y0, z0, x1, y1, z1, key, e=7.0, n=22, crease=0.02, seed=0, le
     b.add([tuple(p) for p in v], k.f, key, True)
 
 
-def sofa(b, cx, cy, w, d, face, seats=3, cushions=(), seed=0):
+def sofa(b, cx, cy, w, d, face, seats=3, cushions=(), seed=0, key="sofa"):
     """Slim-armed sofa on thin black legs. Local -y is the front."""
     b.at(cx, cy, 0, face)
     k, h, arm = w / 2, d / 2, 0.42
     for x in (-k + 0.25, k - 0.25):
         for y in (-h + 0.25, h - 0.25):
             b.rod((x, y, 0), (x, y, 0.5), 0.045, "blackm", 12)
-    cushion(b, -k + 0.05, -h + 0.06, 0.45, k - 0.05, h - 0.03, 0.98, "sofa", 16, 14, 0.004, seed)
+    cushion(b, -k + 0.05, -h + 0.06, 0.45, k - 0.05, h - 0.03, 0.98, key, 16, 14, 0.004, seed)
     for s in (-1, 1):
         a, c = sorted((s * k, s * (k - arm)))
-        cushion(b, a, -h, 0.45, c, h, 2.08, "sofa", 11, 16, 0.006, seed + 3 + s)
-    cushion(b, -k + 0.1, h - 0.45, 0.5, k - 0.1, h, 2.45, "sofa", 14, 14, 0.006, seed + 7)
+        cushion(b, a, -h, 0.45, c, h, 2.08, key, 11, 16, 0.006, seed + 3 + s)
+    cushion(b, -k + 0.1, h - 0.45, 0.5, k - 0.1, h, 2.45, key, 14, 14, 0.006, seed + 7)
     s = (w - 2 * arm) / seats
     for i in range(seats):
         u = -k + arm + i * s
-        cushion(b, u + 0.012, -h - 0.05, 0.97, u + s - 0.012, h - 0.42, 1.55, "sofa", 9, 22, 0.012, seed + 10 + i, crown=0.05)
-        cushion(b, u + 0.015, h - 1.02, 1.5, u + s - 0.015, h - 0.36, 2.86, "sofa", 6, 22, 0.022, seed + 20 + i, lean=0.13, crown=0.07)
+        cushion(b, u + 0.012, -h - 0.05, 0.97, u + s - 0.012, h - 0.42, 1.55, key, 9, 22, 0.012, seed + 10 + i, crown=0.05)
+        cushion(b, u + 0.015, h - 1.02, 1.5, u + s - 0.015, h - 0.36, 2.86, key, 6, 22, 0.022, seed + 20 + i, lean=0.13, crown=0.07)
     for u, kind, size, roll, out in cushions:
         pillow(b, u, h - 1.24 - out, 1.56 + size[1] / 2, size[0], size[1], 0.52, kind, 0.3, 0.0, roll, 20)
 
@@ -523,17 +578,19 @@ def drum(b, x, y, r, z0, z1):
 
 
 def furniture(z, sc):
+    main, pair = ("v_brick", PAIR) if CALM else ("sofa", "sofa")
+    c3 = "hounds" if CALM else "boucle"
     c1, c2 = ("v_accent", "v_gold") if BROWN else ("v_gold", "boucle")
-    sofa(z, 6.55, -1.72, 7.3, 2.95, "S", cushions=((-2.35, c1, (1.65, 1.35), 0.05, 0.0), (-1.55, "boucle", (1.4, 1.2), -0.06, 0.28)), seed=1)
-    sofa(z, 1.65, -7.6, 7.0, 2.95, "E", cushions=((2.2, c1, (1.5, 1.3), -0.05, 0.0), (-2.3, "boucle", (1.45, 1.25), 0.05, 0.0)), seed=40)
-    sofa(z, 11.95, -7.0, 6.6, 2.95, "W", cushions=((-2.1, "boucle", (1.5, 1.3), 0.05, 0.0), (2.1, c1, (1.45, 1.25), 0.05, 0.0)), seed=80)
+    sofa(z, 6.55, -1.72, 7.3, 2.95, "S", cushions=((-2.35, "hounds" if CALM else c1, (1.65, 1.35), 0.05, 0.0), (-1.55, "boucle", (1.4, 1.2), -0.06, 0.28)), seed=1, key=main)
+    sofa(z, 1.65, -7.6, 7.0, 2.95, "E", cushions=((2.2, c1, (1.5, 1.3), -0.05, 0.0), (-2.3, c3, (1.45, 1.25), 0.05, 0.0)), seed=40, key=pair)
+    sofa(z, 11.95, -7.0, 6.6, 2.95, "W", cushions=((-2.1, c3, (1.5, 1.3), 0.05, 0.0), (2.1, c1, (1.45, 1.25), 0.05, 0.0)), seed=80, key=pair)
     # rug under the group
     sheet(sc, "Rug", [(2.6, -12.3, 0.055), (11.6, -12.3, 0.055), (11.6, -2.3, 0.055), (2.6, -2.3, 0.055)], picture_material("Rug", f"{MADE}/rug.png", 0.97, f"{MADE}/rug_h.png"))
     z.at()
     z.box(2.6, -12.3, 0, 11.6, -2.3, 0.05, "bowl")
     # centre table with a vase of olive, a book and a bowl; a side table at each end of the sofa
-    round_table(z, 6.7, -7.0, 1.6, 1.2, 0.95)
-    round_table(z, 8.15, -8.75, 0.85, 0.92, 0.5, "emperador")
+    round_table(z, 6.7, -7.0, 1.6, 1.2, 0.95, "ven" if CALM else "calacatta")
+    round_table(z, 8.15, -8.75, 0.85, 0.92, 0.5, "smoke" if CALM else "emperador")
     jar(z, 6.1, -6.5, 1.2, 1.0, False)
     twigs(z, 6.1, -6.5, 1.75, 3, 11, 1.45)
     jar(z, 6.85, -6.2, 1.2, 0.95, True)
@@ -875,7 +932,7 @@ def tv_wall(z, sc):
     outer = [(ac - ar - 0.13, led)] + arc + [(ac + ar + 0.13, led)]
     n = len(inner)
     z.add([(u, -D - 0.02, h) for q in (outer, inner) for u, h in q] + [(u, -D + 0.02, h) for u, h in outer], [(k, k + 1, n + k + 1, n + k) for k in range(n - 1)] + [(k, k + 1, 2 * n + k + 1, 2 * n + k) for k in range(n - 1)], "gold", True)
-    z.add([(u, -d, h) for d in (D + 0.02, 0.08) for u, h in inner], [(k, k + 1, n + k + 1, n + k) for k in range(n - 1)], "accent" if MUSTARD else "lamc", True)
+    z.add([(u, -d, h) for d in (D + 0.02, 0.08) for u, h in inner], [(k, k + 1, n + k + 1, n + k) for k in range(n - 1)], "beige" if CALM else "accent" if MUSTARD else "lamc", True)
     ring = [(ac + (u - ac) * 0.985, h if h < spring else spring + (h - spring) * 0.985) for u, h in inner]
     z.add([(u, -d, h) for d in (0.20, 0.13) for u, h in ring], [(k, k + 1, n + k + 1, n + k) for k in range(n - 1)], "halo")
     m = 16
@@ -885,7 +942,7 @@ def tv_wall(z, sc):
         hi = spring + math.sqrt(max(ar ** 2 - (c - ac) ** 2, 0)) + 0.05
         v += [(c - w * math.cos(math.pi * j / 6), -0.08 - 0.05 * math.sin(math.pi * j / 6), h) for h in (led, hi) for j in range(7)]
         f += [(k + j, k + j + 1, k + j + 8, k + j + 7) for j in range(6)]
-    z.add(v, f, "accent" if MUSTARD else "lamc", True)
+    z.add(v, f, "beige" if CALM else "accent" if MUSTARD else "lamc", True)
     # raised TV board in the sofa colour, floating on light, and the TV
     a, b, lo, hi = 2.3, 9.35, 2.6, 6.65
     board(round_rect(a + 0.05, b - 0.05, lo + 0.05, hi - 0.05, 0.28), D, D + 0.10, "led")
@@ -1192,23 +1249,23 @@ def pooja(z, sc):
     for x in (3.10, 3.42):                                                                           # beads on the planter side, brass lines within
         beads(z, x, 45.65, 0, top)
     for i in range(6):
-        z.box(0.7 + i * 0.44, 45.76, 0, 0.72 + i * 0.44, 45.785, top, "gold")
+        z.box(0.7 + i * 0.44, 45.76, 0, 0.72 + i * 0.44, 45.785, top, "brass" if CALM else "gold")
     z.box(.24, 45.77, 0, .30, 51.32, top, "onyx")
     z.soft(.3, 46.3, 0, 2.7, 50.8, 2.3, "calacatta", 0.03, 2)
-    z.box(2.66, 46.35, 1.1, 2.72, 50.75, 1.14, "gold")
+    z.box(2.66, 46.35, 1.1, 2.72, 50.75, 1.14, "brass" if CALM else "gold")
     z.soft(.3, 46.2, 2.3, 2.85, 50.9, 2.42, "calacatta", 0.03, 2)
     z.soft(.6, 47.3, 2.42, 2.3, 49.8, 2.85, "calacatta", 0.03, 2)
     for y in (46.7, 50.4):
         z.turned(1.7, y, [(0.2, 2.42), (0.2, 2.52), (0.13, 2.6), (0.12, 5.2), (0.22, 5.32), (0.22, 5.42)], "calacatta", 28)
-        z.turned(1.7, y, [(0.21, 2.5), (0.21, 2.54)], "gold", 28)
+        z.turned(1.7, y, [(0.21, 2.5), (0.21, 2.54)], "brass" if CALM else "gold", 28)
     z.box(.6, 46.4, 5.42, 2.4, 50.7, 5.62, "calacatta")
-    z.box(2.38, 46.4, 5.48, 2.43, 50.7, 5.54, "gold")
+    z.box(2.38, 46.4, 5.48, 2.43, 50.7, 5.54, "brass" if CALM else "gold")
     z.turned(1.6, 48.55, [(1.0, 5.62), (1.06, 5.85), (0.95, 6.2), (0.62, 6.55), (0.22, 6.8), (0.06, 6.95)], "calacatta", 36, 0.72, 1.35)
-    z.turned(1.6, 48.55, [(0.10, 6.93), (0.17, 7.08), (0.10, 7.24), (0.02, 7.42)], "gold", 24)
-    z.turned(1.5, 48.55, [(0.3, 2.85), (0.42, 3.0), (0.46, 3.25), (0.3, 3.5), (0.17, 3.6), (0.24, 3.72)], "gold", 28)
+    z.turned(1.6, 48.55, [(0.10, 6.93), (0.17, 7.08), (0.10, 7.24), (0.02, 7.42)], "brass" if CALM else "gold", 24)
+    z.turned(1.5, 48.55, [(0.3, 2.85), (0.42, 3.0), (0.46, 3.25), (0.3, 3.5), (0.17, 3.6), (0.24, 3.72)], "brass" if CALM else "gold", 28)
     z.turned(1.5, 48.55, [(0.13, 3.7), (0.2, 3.9), (0.12, 4.15), (0.02, 4.3)], "clay", 18)
     for y in (47.0, 50.1):
-        z.turned(2.4, y, [(0.13, 2.42), (0.03, 2.5), (0.03, 2.95), (0.15, 3.02), (0.13, 3.08)], "gold", 18)
+        z.turned(2.4, y, [(0.13, 2.42), (0.03, 2.5), (0.03, 2.95), (0.15, 3.02), (0.13, 3.08)], "brass" if CALM else "gold", 18)
         z.turned(2.4, y, [(0.035, 3.06), (0.045, 3.14), (0.005, 3.28)], "track", 10)
     z.at()
     lamp(sc, "SPOT", (48.55 - 24.5, -2.0, 9.9), 9, (1, 0.84, 0.64), 0.05, aim=(0, 0.35, -1), spot=75)
@@ -1310,7 +1367,7 @@ if __name__ == "__main__":
     maps()
     sc = start("Living area", LOOKS)
     add_bevels()
-    for k, c in (("ven", (0.85, 1.25, 1.85) if BROWN else (1.15, 1.5, 1.6)), ("ven2", (0.60, 0.90, 1.35)), ("throw", (1.0, 0.88, 0.75)), ("sofa", SOFA), ("boucle", (0.80, 0.75, 0.68)), ("v_gold", (0.62, 0.56, 0.50))):
+    for k, c in (("ven", (1.55, 2.85, 4.80) if CALM else (0.85, 1.25, 1.85) if BROWN else (1.15, 1.5, 1.6)), ("ven2", (1.25, 2.30, 3.85) if CALM else (0.60, 0.90, 1.35)), ("throw", (0.62, 0.61, 0.60) if CALM else (1.0, 0.88, 0.75)), ("sofa", (0.52, 0.46, 0.38) if CALM else SOFA), ("boucle", (0.60, 0.575, 0.54) if CALM else (0.80, 0.75, 0.68)), ("v_gold", (0.62, 0.56, 0.50))):
         tint(k, c)
     for k in ("wall", "mould", "accent", "ochre", "burnt", "terra", "ink", "leafg", "bone", "taupe", "sand"):
         plaster(k, 0.07 if k in ("wall", "mould", "accent") else 0.12, 0.0012 if k in ("wall", "mould", "accent") else 0.004)

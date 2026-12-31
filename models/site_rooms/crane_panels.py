@@ -1,4 +1,4 @@
-"""Recolour the three crane panels of a reference picture in one ground colour, muted mustard or maroon: python -I crane_panels.py PHOTO.jpg OUT.png [--maroon]
+"""Recolour the three crane panels of a reference picture in one ground colour, sage, muted mustard or maroon: python -I crane_panels.py PHOTO.jpg OUT.png [--mustard|--maroon]
 
 The picture itself is not kept in the repository; living_room.py takes the result with --cranes OUT.png.
 """
@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 BOX, UP = (165, 0, 585, 530), 4                                                         # part of the picture that holds the panels, enlargement
-GROUND = np.array((82, 15, 22.0) if "--maroon" in sys.argv else (142, 95, 34.0))
+GROUND = np.array((86, 22, 23.0) if "--maroon" in sys.argv else (142, 95, 34.0) if "--mustard" in sys.argv else (112, 111, 92.0))
 
 im = Image.open(sys.argv[1]).convert("RGB").crop(BOX)
 im = im.resize((im.width * UP, im.height * UP), Image.LANCZOS)

@@ -5,9 +5,11 @@ View 1: from the entry door (the marked photo); 2: just inside, towards the balc
 Feet: x along the study wall from the balcony, y = 0 on its face (the room is at y < 0), z up. Sizes and cameras were solved from the photos.
 Kept as built: raised centre ceiling with its two coves, light points, wall step, black skirting and balcony frame, door places, six-door wardrobe with lofts."""
 import math
+import os
 import sys
 
 import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from site_room import CUT, FT, add_bevels, bp, bpy, finish, lamp, lux, match_camera, render, start  # noqa: F401
 from luxury import Zone, bed, mushroom_lamp, picture, puff, rug, side_table, study_chair, dried_flowers, place
 
@@ -25,24 +27,77 @@ OPEN = "--open" in sys.argv
 CAMS = {                                       # position, yaw, pitch, roll, focal length in pixels of a 1280 wide photo
     1: ((14.75, -13.15, 5.1), 0.545, -0.010, 0.0, 800), 2: ((14.87, -13.09, 5.471), 0.784, -0.039, 0.0, 850),
     3: ((0.75, -4.6, 5.2), -1.60, -0.085, 0.0, 640), 4: ((6.4, -11.9, 5.0), 0.0, -0.035, 0.0, 760)}
+MADE = os.path.join(os.environ.get("TMPDIR", "/tmp"), "childrens_room_maps")
+OLIVE, CLAY, SAND, INK, PAPER = (112, 110, 82), (178, 122, 92), (214, 190, 158), (38, 42, 48), (238, 232, 221)
 
 LOOKS = {
+    "kolive": ((0.170, 0.160, 0.098), 0.45), "fabo": ((0.150, 0.143, 0.085), 0.90, 0, None, 1, "linen_n", dict(sheen=0.2)), "fabc": ((0.330, 0.175, 0.105), 0.90, 0, None, 1, "linen_n", dict(sheen=0.2)),
+    "sand": ((0.500, 0.415, 0.315), 0.45), "felt": ((0.355, 0.285, 0.215), 0.95, 0, None, 1, "linen_n", dict(sheen=0.3)), "peg": ((0.690, 0.640, 0.555), 0.5), "hole": ((0.05, 0.045, 0.04), 0.9),
+    "plan": ((1, 1, 1), 0.25, 0, f"{MADE}/plan", 1), "note1": ((0.72, 0.66, 0.55), 0.8), "note2": ((0.42, 0.24, 0.15), 0.8), "note3": ((0.24, 0.24, 0.15), 0.8),
+    "space1": ((1, 1, 1), 0.8, 0, f"{MADE}/space1", 1), "space2": ((1, 1, 1), 0.8, 0, f"{MADE}/space2", 1),
     "wall": ((0.66, 0.615, 0.545), 0.85), "ceil": ((0.76, 0.73, 0.68), 0.9), "stone": ((0.013, 0.012, 0.012), 0.18, 0, None, 1, None, dict(coat=0.3)),
     "alu": ((0.018, 0.017, 0.016), 0.35, 0.7), "pane": ((0.9, 0.95, 0.94), 0.0, 0, None, 1, None, dict(alpha=0.07)),
     "matt": ((0.66, 0.625, 0.565), 0.42), "strip": ((1.0, 0.76, 0.50), 1, 0, None, 1, None, dict(glow=11)),
     "sky": ((0.86, 0.93, 1.0), 1, 0, None, 1, None, dict(glow=1.7)), "terrace": ((0.42, 0.38, 0.33), 0.7), "leafy": ((0.10, 0.17, 0.05), 0.7),
-    "bk1": ((0.30, 0.13, 0.07), 0.6), "bk2": ((0.12, 0.17, 0.16), 0.6), "bk3": ((0.62, 0.56, 0.46), 0.6), "bk4": ((0.05, 0.05, 0.05), 0.6), "bk5": ((0.42, 0.29, 0.16), 0.6),
+    "bk1": ((0.30, 0.13, 0.07), 0.6), "bk2": ((0.20, 0.19, 0.12), 0.6), "bk3": ((0.62, 0.56, 0.46), 0.6), "bk4": ((0.05, 0.05, 0.05), 0.6), "bk5": ((0.42, 0.29, 0.16), 0.6),
 }
 
 
-def tint(key, colour):
-    """Shade a wood or fabric scan towards a colour."""
+def posters():
+    """Prints of our own for the bed wall, calm planets and orbits in the colours of the room, and the weekly planner of the study board."""
+    os.makedirs(MADE, exist_ok=True)
+    rng = np.random.default_rng(6)
+    k = 1600
+    sets = (([(800, 700, 330, CLAY), (1150, 1120, 120, OLIVE)], (800, 700, (480, 560))),
+            ([(800, 700, 330, OLIVE), (430, 1130, 110, CLAY)], (800, 700, (480, 560))))
+    for n, (discs, (cx, cy, rings)) in enumerate(sets, 1):
+        im = Image.new("RGB", (k, k), PAPER)
+        d = ImageDraw.Draw(im)
+        for r in rings:
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=INK, width=5)
+        for x, y, r, c in discs:
+            d.ellipse((x - r, y - r, x + r, y + r), fill=c)
+        x, y, r, c = discs[0]                                                                       # soft bands across the big planet
+        band = Image.new("RGB", (k, k), PAPER)
+        band.paste(im)
+        b = ImageDraw.Draw(band)
+        for q, w in ((-0.45, 0.10), (-0.08, 0.20), (0.38, 0.12)):
+            b.arc((x - 1.9 * r, y + (q - 1.05) * r, x + 1.9 * r, y + (q + 1.05) * r), 20, 160, fill=tuple(int(v * 0.6 + p * 0.4) for v, p in zip(c, SAND)), width=int(w * r))
+        m = Image.new("L", (k, k), 0)
+        ImageDraw.Draw(m).ellipse((x - r, y - r, x + r, y + r), fill=255)
+        im.paste(band, (0, 0), m)
+        for _ in range(26):
+            x, y, r = rng.uniform(120, k - 120), rng.uniform(120, k - 120), rng.uniform(3, 8)
+            d.ellipse((x - r, y - r, x + r, y + r), fill=INK)
+        a = np.asarray(im.filter(ImageFilter.GaussianBlur(1.0)), float) * (1 + 0.02 * rng.standard_normal((k, k, 1)))
+        Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(f"{MADE}/space{n}.jpg", quality=94)
+    w, h = 1080, 1360
+    im = Image.new("RGB", (w, h), (246, 243, 236))
+    d = ImageDraw.Draw(im)
+    big, small = (ImageFont.load_default(v) for v in (74, 38))
+    d.text((60, 44), "THIS WEEK", font=big, fill=INK)
+    for i, day in enumerate(("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")):
+        y = 170 + i * 162
+        d.line((60, y, w - 60, y), fill=(196, 188, 174), width=4)
+        d.text((60, y + 22), day, font=small, fill=INK)
+        for x, c in ((230, OLIVE), (620, CLAY)):                                                      # a column for each boy
+            for r in range(1 + (i * 2 + x // 100) % 3):
+                n = 180 + (i * 67 + r * 91 + x) % 150
+                d.rounded_rectangle((x, y + 28 + r * 38, x + n, y + 50 + r * 38), 11, fill=tuple(int(v * 0.75 + 60) for v in c))
+    im.save(f"{MADE}/plan.jpg", quality=94)
+
+
+def tint(key, colour, sat=1.0):
+    """Shade a wood or fabric scan towards a colour, or mute it."""
     nt = bp.M[key].node_tree
     b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     x = nt.nodes.new("ShaderNodeMix")
     x.data_type, x.blend_type = "RGBA", "MULTIPLY"
     x.inputs[0].default_value, x.inputs[7].default_value = 1, (*colour, 1)
-    nt.links.new(b.inputs["Base Color"].links[0].from_socket, x.inputs[6])
+    h = nt.nodes.new("ShaderNodeHueSaturation")
+    next(i for i in h.inputs if i.name == "Saturation").default_value = sat
+    nt.links.new(b.inputs["Base Color"].links[0].from_socket, next(i for i in h.inputs if i.type == "RGBA"))
+    nt.links.new(h.outputs[0], x.inputs[6])
     nt.links.new(x.outputs[2], b.inputs["Base Color"])
 
 
@@ -142,7 +197,7 @@ def study(z):
     s = (b - a) / n
     for i in range(n):
         x = a + i * s
-        z.box(x + 0.012, -1.46, 0.86, x + s - 0.012, -1.38, 1.92, "matt")
+        z.box(x + 0.012, -1.46, 0.86, x + s - 0.012, -1.38, 1.92, "kolive")
         z.rod((x + s / 2 - 0.34, -1.53, 1.74), (x + s / 2 + 0.34, -1.53, 1.74), 0.02, "black", 8)
         for u in (-0.3, 0.3):
             z.rod((x + s / 2 + u, -1.53, 1.74), (x + s / 2 + u, -1.45, 1.74), 0.014, "black", 6)
@@ -152,6 +207,9 @@ def study(z):
         z.soft(a, -2.12, DESK, b, back, DESK + 0.47, "oak", 0.015, 2)
         for u in (a + (b - a) / 3, a + (b - a) * 2 / 3):
             z.box(u - 0.006, -2.125, DESK + 0.02, u + 0.006, -2.115, DESK + 0.45, "black")
+        for i in range(3):                                                                          # olive drawer fronts let into the oak
+            q = (b - a) / 3
+            z.box(a + i * q + (0.09 if i == 0 else 0.02), -2.135, DESK + 0.06, a + (i + 1) * q - (0.09 if i == 2 else 0.02), -2.10, DESK + 0.385, "kolive")
         top, m = DESK + 0.47, (a + b) / 2 - 0.12 * (1 if side > 0 else -1) - (0.55 if side > 0 else 0)
         # laptop
         z.at(m, -1.15, top)
@@ -167,22 +225,92 @@ def study(z):
         z.turned(side * 0.85, -0.1, [(0.13, 1.34), (0.13, 1.56), (0.001, 1.56)], "black", 24, caps=False)
         z.turned(side * 0.85, -0.1, [(0.001, 1.345), (0.115, 1.345)], "spot", 20, caps=False)
         z.at()
+        z.remap["beige"] = "fabo" if side < 0 else "fabc"                                           # a chair colour for each boy
         study_chair(z, m, -3.05 if side < 0 else -3.15, "N")
+        del z.remap["beige"]
     # pencil cup and notebook
     z.at(LEFT[0] + 0.45, -0.7, DESK + 0.47)
     z.turned(0, 0, [(0.13, 0), (0.14, 0.38), (0.12, 0.38), (0.11, 0.05)], "ceramic", 24, caps=False)
     for i, k in enumerate(("bk1", "black", "bk5", "bk2")):
         z.rod((0.03 * i - 0.05, 0.02, 0.05), (0.09 * i - 0.14, 0.05 - 0.03 * i, 0.62 + 0.03 * i), 0.012, k, 6)
-    # the picture and what stands on the cabinet
-    z.at(6.5, back + 0.02, 0)
-    picture(z, 3.5, 3.65, "artk", 5.27, "black")
-    z.at()
+    # the study board and what stands on the cabinet
+    study_board(z)
     z.box(5.05, -1.1, 2.04, 5.85, -0.45, 2.12, "matt")
     z.box(5.1, -1.05, 2.12, 5.8, -0.5, 2.19, "bk3")
     puff(z, 5.28, -0.92, 2.19, 5.62, -0.62, 2.36, "greige", 3)
     dried_flowers(z, 6.35, -0.75, 2.04, 1.0)
     mushroom_lamp(z, 1, 7.25, -0.75, 2.04)
     tall_shelf(z, back)
+
+
+def study_board(z, x0=4.65, x1=8.35, lo=3.45, hi=7.10):
+    """Working wall board: pegboard with small shelves, hooks and cups; felt pin-up panel; weekly planner; a light rail on top."""
+    m = x0 + 2.25
+    z.at()
+    for q in ((x0, x0 + 0.07, lo, hi), (x1 - 0.07, x1, lo, hi), (m, m + 0.05, lo + 0.07, hi - 0.07), (x0 + 0.07, x1 - 0.07, lo, lo + 0.07), (x0 + 0.07, x1 - 0.07, hi - 0.07, hi), (m + 0.05, x1 - 0.07, 5.20, 5.25)):
+        z.box(q[0], -0.14, q[2], q[1], 0, q[3], "oak")
+    # pegboard
+    z.box(x0 + 0.07, -0.085, lo + 0.07, m, -0.02, hi - 0.07, "peg")
+    n, k = 13, 21
+    v, f = [], []
+    for i in range(n):
+        for j in range(k):
+            cx, cz = x0 + 0.17 + i * (m - x0 - 0.27) / (n - 1), lo + 0.18 + j * (hi - lo - 0.36) / (k - 1)
+            f.append(tuple(len(v) + t for t in range(10)))
+            v += [(cx + 0.020 * math.cos(t), -0.0865, cz + 0.020 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 11)[:-1]]
+    z.add(v, f, "hole")
+
+    def ledge(a, b, h):
+        z.at()
+        z.box(a, -0.50, h, b, -0.087, h + 0.045, "oak")
+        for x in (a + 0.12, b - 0.12):
+            z.rod((x, -0.09, h - 0.03), (x, -0.42, h - 0.03), 0.014, "black", 8)
+    ledge(x0 + 0.2, x0 + 1.35, 5.75)
+    ledge(x0 + 0.95, x0 + 2.1, 4.70)
+    ledge(x0 + 0.2, x0 + 0.85, 4.05)
+    books(z, x0 + 1.02, -0.10, 4.745, 21, 6, 0.55)
+    z.at(x0 + 1.86, -0.29, 4.745)
+    z.turned(0, 0, [(0.10, 0), (0.12, 0.22), (0.10, 0.22), (0.09, 0.04)], "fabc", 24, caps=False)
+    place(z, 1, "plant.table", x0 + 0.52, -0.30, 5.795, 40, 0.42)
+    z.at(x0 + 1.05, -0.29, 5.795)
+    z.turned(0, 0, [(0.11, 0), (0.15, 0.10), (0.14, 0.22), (0.07, 0.30)], "ceramic", 26)
+    for x, key, seed in ((x0 + 0.37, "kolive", 3), (x0 + 0.67, "ceramic", 5)):                          # pencil cups
+        z.at(x, -0.28, 4.095)
+        z.turned(0, 0, [(0.11, 0), (0.115, 0.32), (0.095, 0.32), (0.09, 0.03)], key, 24, caps=False)
+        r = np.random.default_rng(seed)
+        for c in ("fabc", "black", "oak", "kolive", "sand"):
+            a = r.uniform(0, 6.28)
+            z.rod((0.03 * math.cos(a), 0.03 * math.sin(a), 0.04), (0.085 * math.cos(a), 0.085 * math.sin(a), r.uniform(0.48, 0.60)), 0.012, c, 6)
+    # headphones and a set square on hooks
+    cx, cz = x0 + 1.80, 6.42
+    z.at()
+    z.rod((cx, -0.09, cz + 0.33), (cx, -0.30, cz + 0.33), 0.018, "black", 10)
+    t = np.linspace(0, math.pi, 25)
+    for p, q in zip(t, t[1:]):
+        z.rod((cx + 0.27 * math.cos(p), -0.2, cz + 0.30 * math.sin(p)), (cx + 0.27 * math.cos(q), -0.2, cz + 0.30 * math.sin(q)), 0.022, "black", 10)
+    for s in (-1, 1):
+        puff(z, cx + s * 0.27 - 0.055, -0.31, cz - 0.20, cx + s * 0.27 + 0.055, -0.09, cz + 0.06, "fabc", 3.5, 8)
+    a = x0 + 1.02
+    z.rod((a + 0.06, -0.09, 6.80), (a + 0.06, -0.17, 6.80), 0.016, "black", 8)
+    tri, inn = ((a, 6.86), (a, 6.16), (a + 0.42, 6.16)), ((a + 0.075, 6.62), (a + 0.075, 6.235), (a + 0.30, 6.235))
+    z.add([(x, y, h) for y in (-0.125, -0.105) for q in (tri, inn) for x, h in q], [(i, (i + 1) % 3, 3 + (i + 1) % 3, 3 + i) for i in range(3)] + [(9 + i, 9 + (i + 1) % 3, 6 + (i + 1) % 3, 6 + i) for i in range(3)], "oak")
+    # felt panel with cards
+    z.box(m + 0.05, -0.085, 5.25, x1 - 0.07, -0.02, hi - 0.07, "felt")
+    for x, h, w, t, key, turn in ((0.12, 6.22, 0.42, 0.56, "note1", 2), (0.64, 6.34, 0.50, 0.42, "note2", -3), (0.14, 5.45, 0.52, 0.56, "note3", -2), (0.78, 5.42, 0.38, 0.62, "note1", 3), (0.70, 5.95, 0.30, 0.28, "linen", 5)):
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        q = [(m + 0.05 + x + u * c - e * s, h + u * s + e * c) for u, e in ((0, 0), (w, 0), (w, t), (0, t))]
+        z.add([(u, y, e) for y in (-0.094, -0.087) for u, e in q], [(0, 1, 2, 3), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], key)
+        u, e = m + 0.05 + x + w / 2 * c - (t - 0.05) * s, h + w / 2 * s + (t - 0.05) * c
+        z.rod((u, -0.092, e), (u, -0.13, e), 0.022, "black", 12)
+    # planner under glass, a ledge with two markers
+    a, b, c, d = m + 0.05, x1 - 0.07, lo + 0.07, 5.20
+    z.add([(a, -0.08, c), (b, -0.08, c), (b, -0.08, d), (a, -0.08, d)], [(0, 1, 2, 3)], "plan", uv=[[(0, 0), (1, 0), (1, 1), (0, 1)]])
+    z.box(a + 0.2, -0.26, lo + 0.07, b - 0.2, -0.14, lo + 0.095, "oak")
+    for i, k in enumerate(("fabc", "kolive")):
+        z.rod((a + 0.32 + i * 0.36, -0.20, lo + 0.115), (a + 0.62 + i * 0.36, -0.20, lo + 0.115), 0.02, k, 10)
+    # light rail
+    z.box(x0 + 0.1, -0.34, hi + 0.03, x1 - 0.1, -0.02, hi + 0.075, "black")
+    z.box(x0 + 0.16, -0.31, hi + 0.022, x1 - 0.16, -0.27, hi + 0.03, "strip")
 
 
 def vessels(z, m, h1, h2, h3):
@@ -205,7 +333,7 @@ def tall_shelf(z, back):
     z.at()
     if OPEN:                                                   # oak back and one side up to the ceiling, three shelves
         z.box(b - 0.08, -1.40, 0, b, back, LOW, "oak")
-        z.box(a, -0.09, 0, b - 0.08, back, LOW, "oak")
+        z.box(a, -0.09, 0, b - 0.08, back, LOW, "kolive")
         for h in (3.95, 5.1, 6.25):
             z.box(a - 0.02, -1.10, h, b - 0.08, -0.09, h + 0.07, "oak")
         vessels(z, m, 6.32, 5.17, 4.02)
@@ -213,7 +341,7 @@ def tall_shelf(z, back):
     deep = -1.2
     for x in (a, b - 0.08):
         z.box(x, deep, 0, x + 0.08, back, top, "oak")
-    z.box(a + 0.08, -0.07, 0, b - 0.08, back, top - 0.08, "oak")
+    z.box(a + 0.08, -0.07, 0, b - 0.08, back, top - 0.08, "kolive")
     z.box(a + 0.08, deep, top - 0.08, b - 0.08, back, top, "oak")
     for h in (0.12, 1.1, 3.5, 4.6, 5.65, 6.7, 7.8):
         z.box(a + 0.08, deep + 0.02, h, b - 0.08, -0.07, h + 0.07, "oak")
@@ -237,7 +365,7 @@ def sleeping(z):
     for x in np.linspace(a, b, 8)[1:-1]:
         z.box(x - 0.008, -W + 0.045, 0.33, x + 0.008, -W + 0.056, 4.9, "black")
     z.remap["gold"] = "oak"
-    bed(z, c - 3, -W + 0.12, c + 3, -W + 6.27, "N", "taupef", "beige", "v_rust")
+    bed(z, c - 3, -W + 0.12, c + 3, -W + 6.27, "N", "fabo", "beige", "fabc")
     z.remap["gold"] = "black"
     for x in (c - 4.05, c + 4.05):
         side_table(z, 1, x - 0.68, -W + 0.08, x + 0.68, -W + 1.55, "N", False)
@@ -245,12 +373,12 @@ def sleeping(z):
     rug(z, c - 4.4, -9.6, c + 4.4, -4.9, "k")
     for i, x in enumerate((c - 1.7, c + 1.7)):                                                       # a pair of small prints over the bed
         z.at(x, -W + 0.02, 0, "N")
-        picture(z, 1.7, 2.2, "artk", 6.7, "black")
+        picture(z, 1.7, 2.2, f"space{i + 1}", 6.7, "black")
     z.at()
 
 
 def wardrobe(z):
-    """As the carcass on site: six doors, lofts over them; white fronts, black finger pulls between pairs."""
+    """As the carcass on site: six doors, lofts over them; muted olive doors, warm white lofts, oak finger pulls between pairs."""
     z.at()
     top, loft = LOW - 0.10, 7.62
     n, y0, y1 = 6, -OUT - 0.02, WY
@@ -262,9 +390,9 @@ def wardrobe(z):
     for i in range(n):
         a = y1 + i * s
         for lo, hi in ((0.30, loft - 0.012), (loft + 0.012, top - 0.01)):
-            z.box(WX, a + 0.010, lo, WX + 0.08, a + s - 0.010, hi, "matt")
+            z.box(WX, a + 0.010, lo, WX + 0.08, a + s - 0.010, hi, "kolive" if lo < 1 else "matt")
         e = a + s - 0.075 if i % 2 == 0 else a + 0.035
-        z.box(WX - 0.03, e, 0.30, WX + 0.01, e + 0.04, loft - 0.012, "black")
+        z.box(WX - 0.03, e, 0.30, WX + 0.01, e + 0.045, loft - 0.012, "oak")
 
 
 def fan(z):
@@ -303,6 +431,7 @@ def lights(sc, view):
         lamp(sc, "POINT", p, 5, warm, 0.10)
     for h in () if OPEN else (3.5, 4.6, 5.65, 6.7, 7.8):
         lamp(sc, "AREA", ((SHELF[0] + SHELF[1]) / 2, -0.2, h - 0.03), 1.1, warm, 0.34, 0.02, (0, -0.4, -1))
+    lamp(sc, "AREA", (6.5, -0.29, 7.11), 4, warm, 1.0, 0.02, (0, 0.35, -1))                             # over the study board
     lamp(sc, "AREA", (7.0, -6.5, HIGH - 0.1), 16, (1, 0.93, 0.85), 2.3, 3.2, (0, 0, -1))
     if view == 1:
         lamp(sc, "AREA", (14.8, -14.6, 7.5), 10, (1, 0.92, 0.82), 0.7, 0.7, (0, 1, -0.4))
@@ -316,9 +445,11 @@ def lights(sc, view):
 if __name__ == "__main__":
     out, width, samples = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
     view = int(sys.argv[sys.argv.index("--view") + 1]) if "--view" in sys.argv else 1
+    posters()
     sc = start("Children's room", LOOKS)
     add_bevels()
     tint("oak", (0.80, 0.75, 0.68) if OPEN else (0.90, 1.0, 1.16))                              # richer oak, or a lighter, less orange one
+    tint("rugk", (0.97, 0.98, 0.95), 0.55)
     z = Zone("Children's room")
     z.remap = {"gold": "black", "veneer": "oak", "calacatta": "white"}
     shell(z, view)
@@ -345,4 +476,4 @@ if __name__ == "__main__":
         r.use_border = r.use_crop_to_border = True
         r.border_min_x, r.border_min_y, r.border_max_x, r.border_max_y = (float(v) for v in sys.argv[k + 1:k + 5])
     sc.view_settings.use_white_balance, sc.view_settings.white_balance_temperature = True, 5900
-    render(sc, out, samples, -0.05)
+    render(sc, out, samples, -0.25 if view == 3 else -0.05)

@@ -1,10 +1,10 @@
 """Six finished designs for the front, all on the building exactly as it stands.
 
-python designs.py N OUT.png WIDTH SAMPLES [--view right|front|left|gate|terrace] [--no-tree] [--day] [--travertine] [--rock] [--crop L B R T] [--save FILE.blend]
+python designs.py N OUT.png WIDTH SAMPLES [--view right|front|left|gate|terrace] [--no-tree] [--day] [--travertine] [--rock] [--solid] [--crop L B R T] [--save FILE.blend]
 1 Stone and garden, 2 Teak and charcoal, 3 Concrete and terracotta, 4 Travertine and walnut, 5 Evening charcoal (--day shows it by daylight, --travertine puts
 travertine in place of split stone on its first-floor balcony wall),
 6 the same evening front in five materials, with a forward stone wall (--rock: carved ivory rock), jaali terrace,
-safety screen and pebble garden.
+safety screen (--solid: solid wall) and pebble garden.
 
 Slabs, columns, openings, railings, ceiling light points, steps, ramp, compound wall and street tree come unchanged
 from build_villa.py; a design only puts materials, thin cladding, light lines and planting on them.
@@ -124,6 +124,8 @@ def common_materials():
     texture("lime", "Honed limestone panel", (0.43, 0.365, 0.28), (0.565, 0.495, 0.40), "stone_c.png", 2.6, 0.6, bump=0.001, height="sandstone_h.png", vary=0.035)
     texture("rock", "Carved ivory rock", (0.42, 0.36, 0.28), (0.66, 0.60, 0.51), "sandstone_c.png", 1.4, 0.9, bump=0.012, height="rock_h.png", vary=0.0)
     texture("basalt", "Dark grey stone slab", (0.046, 0.046, 0.048), (0.082, 0.081, 0.082), "stone_c.png", 1.5, 0.45, bump=0.002, height="slate_c.png", vary=0.12)
+    texture("clay", "Flexible clay panel", (0.088, 0.064, 0.049), (0.142, 0.106, 0.083), "plaster_c.png", 1.3, 0.95, bump=0.002, height="sandstone_c.png", vary=0.02)
+    M["bronze"] = Mat("Dark bronze metal", (0.105, 0.058, 0.030), 0.45, 0.6).mat
     texture("pebble", "Black river pebbles", (0.016, 0.016, 0.017), (0.055, 0.054, 0.054), "stone_c.png", 0.5, 0.42, vary=0.35)
     texture("walnut_v", "Walnut-finish louvre", (0.075, 0.034, 0.019), (0.185, 0.092, 0.052), "dark_wood_c.png", 1.5, 0.5, bump=0.001, turn=True, vary=0.12)
     texture("walnut_h", "Walnut-finish slat", (0.075, 0.034, 0.019), (0.185, 0.092, 0.052), "dark_wood_c.png", 1.5, 0.5, bump=0.001, vary=0.12)
@@ -225,6 +227,21 @@ def clad(f, u0, u1, z0, z1, style, holes=()):
                         f.box(*q, 0.006, rng.uniform(0.030, 0.062), key)
                 u += w
             z += h
+    elif kind == "clay":                                      # flexible clay sheets hung upright, combed into fine ribs
+        n = max(1, round((u1 - u0) / a[0]))
+        w = (u1 - u0) / n
+        for q in pieces(u0, u1, z0, z1, holes):
+            f.box(*q, 0.0, 0.004, "gap")
+        for i in range(n):
+            lo, end = u0 + i * w + 0.006, u0 + (i + 1) * w - 0.006
+            for q in pieces(lo, end, z0, z1, holes):
+                f.box(*q, 0.002, 0.012, key)
+            m = round((end - lo) / 0.036)
+            for j in range(m):
+                c = lo + (j + 0.5) * (end - lo) / m
+                for h, d in ((0.0125, 0.020), (0.0075, 0.025)):                             # rounded rib in two steps
+                    for q in pieces(c - h, c + h, z0, z1, holes):
+                        f.box(*q, 0.010, d, key)
     elif kind == "rock":                                      # one carved rock face: facets and ridges, dying down at the openings
         step, deep = a
         nu, nz = round((u1 - u0) / step), round((z1 - z0) / step)
@@ -623,9 +640,9 @@ def woven(part, c, r, key, gauge=0.006, open_front=0.0, rings=15, ribs=30, twist
         bv.tube_path(part, rim, [0.016] * 49, key, 8)
 
 
-def jaali_wall(part, u0, u1, z0, z1, y, depth, key):
+def jaali_wall(part, u0, u1, z0, z1, y, depth, key, cell=0.21):
     """See-through wall of fired-clay blocks: square frames, each with a leaf-shaped opening turned the other way."""
-    nu, nz = round((u1 - u0) / 0.21), round((z1 - z0) / 0.21)
+    nu, nz = round((u1 - u0) / cell), round((z1 - z0) / cell)
     du, dz = (u1 - u0) / nu, (z1 - z0) / nz
     for i in range(nu):
         for k in range(nz):
@@ -652,30 +669,10 @@ def jaali_wall(part, u0, u1, z0, z1, y, depth, key):
 
 def terrace_lounge():
     """Outdoor room on the open second-floor terrace, tall enough to read from the road; the beam, columns and railing stay."""
-    z, x0, x1, back = Z2B + 0.2, 0.47, 4.52, 2.75
+    z = Z2B + 0.2
     M["cane"] = Mat("Natural cane", (0.50, 0.33, 0.175), 0.55).mat
     M["cushion"] = Mat("Outdoor fabric - ivory", (0.62, 0.575, 0.49), 0.95).mat
     M["accent"] = Mat("Outdoor fabric - rust", (0.33, 0.115, 0.055), 0.95).mat
-    # Pergola behind the existing beam
-    p = Part("Terrace pergola", bv.GARDEN)
-    top = 10.34
-    for x in (x0, x1 - 0.08):
-        p.box((x, back - 0.08, z), (x + 0.08, back, top), "char")
-        p.box((x, 0.2, top - 0.16), (x + 0.08, back, top), "char")
-    p.box((x0, back - 0.08, top - 0.16), (x1, back, top), "char")
-    nx, ny = 9, 6                                             # timber grid with a small spot in every second field
-    gx, gy = (x1 - x0 - 0.16) / nx, (back - 0.36) / ny
-    for i in range(1, nx):
-        p.box((x0 + 0.08 + i * gx - 0.02, 0.28, top - 0.13), (x0 + 0.08 + i * gx + 0.02, back - 0.08, top - 0.01), "teak_c")
-    for k in range(ny + 1):
-        p.box((x0 + 0.08, 0.28 + k * gy - 0.02, top - 0.132), (x1 - 0.08, 0.28 + k * gy + 0.02, top - 0.012), "teak_h")
-    p.box((x0 + 0.08, 0.26, top - 0.02), (x1 - 0.08, back - 0.08, top - 0.005), "walnut_h")
-    for i in range(nx):
-        for k in range(ny):
-            if (i + k) % 2 == 0:
-                x, y = x0 + 0.08 + (i + 0.5) * gx, 0.28 + (k + 0.5) * gy
-                p.tube((x, y, top - 0.028), (x, y, top - 0.018), 0.03, 0.03, "lamp", 14)
-    p.done(0.002)
     # Terracotta jaali on the front, under the existing beam: open blocks lit from behind; the right part stays open to the seating
     p = Part("Terracotta jaali wall", bv.GARDEN)
     ja, jb = 0.46, 2.92
@@ -684,14 +681,6 @@ def terrace_lounge():
     p.box((0.42, -0.02, z), (ja, 0.15, Z3B - 0.36), "char")
     p.box((ja, 0.18, Z3B - 0.40), (jb, 0.21, Z3B - 0.37), "strip")
     p.box((ja, 0.18, z + 0.01), (jb, 0.21, z + 0.04), "strip")
-    p.done(0.002)
-    # Back screen of teak fins
-    p = Part("Terrace back screen", bv.GARDEN)
-    f = Face(p, back - 0.09)
-    p.box((x0 + 0.08, back - 0.09, z), (3.50, back - 0.03, top - 0.16), "char")
-    clad(f, x0 + 0.08, 2.60, z, top - 0.16, ("flute", "teak_v", 0.085, 0.048, 0.045))
-    light_line(p, 2.64, back - 0.09, z, top - 0.16)
-    clad(f, 2.68, 3.50, z, top - 0.16, ("flute", "teak_v", 0.085, 0.048, 0.045))
     p.done(0.002)
     # Sofa in an L, low table, floor lanterns
     p = Part("Terrace sofa frame", bv.GARDEN)
@@ -725,38 +714,32 @@ def terrace_lounge():
         p.tube(mir((x, y, z + 0.02)), mir((x, y, z + h * 0.6)), 0.035, 0.035, "lamp", 12)
     p.done(0.004)
     q.done(0.045)
-    # Hanging cane chair near the front, where it shows over the railing
+    # Cane chair hanging in its own stand
     p = Part("Hanging cane chair", bv.GARDEN)
     c = (3.72, 0.80, z + 1.36)
     woven(p, c, (0.55, 0.48, 0.84), "cane", 0.0075, 0.80)
-    p.tube((c[0], c[1], c[2] + 0.82), (c[0], c[1], top - 0.1), 0.009, 0.009, "char", 8)
+    hook = c[2] + 1.02
+    p.tube((c[0], c[1], c[2] + 0.82), (c[0], c[1], hook), 0.009, 0.009, "char", 8)
+    stand = [(c[0], c[1], hook), (c[0], c[1] + 0.22, hook + 0.06), (c[0], c[1] + 0.52, hook - 0.12), (c[0], c[1] + 0.66, hook - 0.6), (c[0], c[1] + 0.62, z + 0.7), (c[0], c[1] + 0.50, z + 0.03)]
+    path, rad = bv.smooth_path(stand, [0.022] * len(stand), 6)
+    bv.tube_path(p, path, rad, "char", 12)
+    p.tube((c[0], c[1] + 0.2, z), (c[0], c[1] + 0.2, z + 0.025), 0.52, 0.52, "char", 40)
     p.done()
     q = Part("Chair cushion", bv.GARDEN)
     q.box((c[0] - 0.33, c[1] - 0.28, c[2] - 0.64), (c[0] + 0.33, c[1] + 0.28, c[2] - 0.46), "cushion")
     q.box((c[0] - 0.30, c[1] + 0.12, c[2] - 0.46), (c[0] + 0.30, c[1] + 0.28, c[2] + 0.20), "cushion")
     q.box((c[0] - 0.19, c[1] - 0.02, c[2] - 0.45), (c[0] + 0.19, c[1] + 0.10, c[2] - 0.08), "accent")
     q.done(0.05)
-    # Woven lanterns at three heights
-    p = Part("Woven lanterns", bv.GARDEN)
-    for x, y, zz, r, h in ((3.22, 1.75, 9.62, 0.24, 0.29), (2.30, 1.05, 9.50, 0.20, 0.24), (1.30, 1.05, 9.35, 0.23, 0.28)):
-        woven(p, (x, y, zz), (r, r, h), "cane", 0.0045, 0.0, 11, 22, 1.2)
-        p.tube((x, y, zz + h * 0.97), (x, y, top - 0.1), 0.004, 0.004, "black", 6)
-        p.tube((x, y, zz - 0.07), (x, y, zz + 0.07), 0.055, 0.055, "lamp", 16)
-        light("Lantern", "POINT", (x, y, zz), 16 if DUSK else 4, (1.0, 0.68, 0.38), shadow_soft_size=0.06)
-    p.done()
-    # Planting at both ends, creepers from the pergola edge
+    # Planting beside the seating
     p = Part("Terrace tall planting", bv.GARDEN)
     for x, y in ((4.22, 2.2), (4.26, 0.42)):
         p.tube((x, y, z), (x, y, z + 0.5), 0.14, 0.19, "char", 28)
         p.tube((x, y, z + 0.49), (x, y, z + 0.505), 0.17, 0.17, "soil", 28)
     broad(p, 4.26, 0.42, z + 0.47, 0.95, 9)
-    trailing(p, 2.75, 3.5, back - 0.16, top - 0.18, 0.05, (0.3, 1.1), 50)
     p.done()
     bv.palm("Areca lounge 1", 4.22, 2.2, z + 0.47, 1.75, pot=False)
     e = 1.0 if DUSK else 0.25
-    light("Pergola glow", "AREA", (2.5, 1.4, top - 0.2), 26 * e, (1.0, 0.74, 0.46), aim=(2.5, 1.5, z), size=2.2)
-    light("Pergola uplight", "AREA", (2.4, 1.3, z + 1.0), 30 * e, (1.0, 0.74, 0.46), aim=(2.4, 1.4, top), size=1.6)
-    light("Jaali graze", "AREA", (1.7, -0.45, z + 0.10), 10 * e, (1.0, 0.76, 0.50), aim=(1.7, 0.0, top), size=1.6)
+    light("Jaali graze", "AREA", (1.7, -0.45, z + 0.10), 10 * e, (1.0, 0.76, 0.50), aim=(1.7, 0.0, Z3B), size=1.6)
     light("Jaali glow", "AREA", (1.7, 1.0, z + 1.6), 30 * e, (1.0, 0.70, 0.38), aim=(1.7, 0.1, z + 1.7), size=2.4)
 
 
@@ -884,7 +867,7 @@ class Evening(Design):
 
 
 class Evening2(Evening):
-    """Five materials: 1 limestone, 2 dark grey stone, 3 teak fins, 4 terracotta jaali, 5 charcoal metal."""
+    """1 limestone, 2 upright flexible clay panels, 3 teak fins, 4 terracotta jaali, 5 charcoal metal; dark stone at the gate."""
     title = "Evening charcoal, five materials"
     recess = left = side = ("panel", "lime", 1.0, 1.5)
     terrace = ("panel", "lime", 1.3, 1.5)
@@ -895,13 +878,13 @@ class Evening2(Evening):
 
     def block(self):
         super().block()
-        # Right-hand wall of the first floor in the second material, 0.25 m forward of the door wall, windows as they are
+        # Right-hand wall of the first floor in upright flexible clay panels, 0.25 m forward of the door wall, windows as they are
         p = Part("Forward wall, first floor")
         x0, x1, z0, z1, y = 6.18, 10.40, Z1B + 0.2, Z2B - 0.02, -0.25
         holes = [(6.58, 8.30, z0, 5.93), (8.51, 9.28, 5.05, 5.95)]
         for a, b, lo, hi in pieces(x0, x1, z0, z1, holes):
-            p.box((a, y, lo), (b, 0.0, hi), "basalt")
-        clad(Face(p, y), x0, x1, z0, z1, ("rock", "rock", 0.016, 0.13) if "--rock" in ARG else ("panel", "basalt", 1.05, 0.62), holes)
+            p.box((a, y, lo), (b, 0.0, hi), "clay")
+        clad(Face(p, y), x0, x1, z0, z1, ("rock", "rock", 0.016, 0.13) if "--rock" in ARG else ("clay", "clay", 0.60), holes)
         for u0, u1, lo, hi in holes:                          # slim metal reveals
             for q in ((u0, u1, hi - 0.02, hi), (u0, u0 + 0.02, lo, hi), (u1 - 0.02, u1, lo, hi), (u0, u1, lo, lo + 0.02)):
                 p.box((q[0], y - 0.035, q[2]), (q[1], 0.0, q[3]), "black")
@@ -912,24 +895,47 @@ class Evening2(Evening):
             light("Stone graze", "SPOT", (x, y - 0.24, Z2B - 0.05), 42 if DUSK else 8, (1.0, 0.72, 0.45), aim=(x, y, Z1T + 0.4), spot_size=1.5, spot_blend=1.0, shadow_soft_size=0.02)
 
     def partition(self):
-        """Safety screen on the low compound wall, up to the height of the gates: upright flats in a frame."""
+        """Safety screen on the low compound wall: teak fins at both ends, a leaf-cut metal panel like the jaali between them."""
         p = Part("Safety partition", bv.GATES)
-        u0, u1, z0, z1, y = PIERS[1][1] + 0.02, PIERS[2][0] - 0.02, bv.LOW_WALL_H + 0.02, 1.78, GATE_Y + 0.07
-        for lo, hi in ((z0 + 0.03, z0 + 0.07), (z1 - 0.05, z1)):
-            p.box((u0, y - 0.025, lo), (u1, y + 0.025, hi), "char")
-        n = round((u1 - u0) / 0.11)
-        for i in range(n + 1):
-            x = u0 + 0.008 + (u1 - u0 - 0.016) * i / n
-            p.box((x - 0.008, y - 0.022, z0), (x + 0.008, y + 0.022, z1 - 0.05), "char")
+        u0, u1, z0, z1, y = PIERS[1][1] + 0.02, PIERS[2][0] - 0.02, bv.LOW_WALL_H + 0.01, 1.80, GATE_Y + 0.07
+        m0, m1 = u0 + 0.92, u1 - 0.92
+        for lo, hi in ((z0, z0 + 0.045), (z1 - 0.045, z1)):
+            p.box((u0, y - 0.03, lo), (u1, y + 0.03, hi), "char")
+        for x in (u0 + 0.022, m0, m1, u1 - 0.022):
+            p.box((x - 0.022, y - 0.03, z0), (x + 0.022, y + 0.03, z1), "char")
+        for a, b in ((u0 + 0.044, m0 - 0.022), (m1 + 0.022, u1 - 0.044)):
+            n = round((b - a) / 0.082)
+            for i in range(n):
+                x = a + (i + 0.5) * (b - a) / n
+                p.box((x - 0.022, y - 0.026, z0 + 0.045), (x + 0.022, y + 0.026, z1 - 0.045), "teak_v")
+        jaali_wall(p, m0 + 0.022, m1 - 0.022, z0 + 0.045, z1 - 0.045, y - 0.012, 0.02, "bronze", 0.14)
+        for zz in (z0 + 0.05, z1 - 0.07):
+            p.box((m0 + 0.03, y + 0.05, zz), (m1 - 0.03, y + 0.07, zz + 0.02), "strip")
         p.done(0.001)
 
+    def solid_wall(self, y):
+        """The low wall built up solid to 1.80 m in dark stone slabs; the meter box keeps its opening."""
+        p = Part("Solid compound wall", bv.GATES)
+        u0, u1, meter = PIERS[1][1] + 0.02, PIERS[2][0] - 0.02, [(9.60, 10.02, 0.13, 0.63)]
+        for a, b, lo, hi in pieces(u0, u1, ROAD_Z, 1.76, meter):
+            p.box((a, y + 0.02, lo), (b, GATE_Y - 0.03, hi), "basalt")
+        p.box((u0, GATE_Y - 0.03, bv.LOW_WALL_H - 0.02), (u1, GATE_Y + 0.20, 1.76), "basalt")
+        clad(Face(p, y + 0.02), u0, u1, ROAD_Z, 1.76, ("panel", "basalt", 1.0, 0.77), meter)
+        p.box((u0, y - 0.03, 1.76), (u1, GATE_Y + 0.23, 1.80), "granite")
+        p.done(0.002)
+
     def garden(self):
-        self.partition()
-        y = GATE_Y - 0.04
+        solid = "--solid" in ARG
+        y, top = GATE_Y - 0.04, bv.LOW_WALL_H
+        if solid:
+            y, top = GATE_Y - 0.10, 1.80
+            self.solid_wall(y)
+        else:
+            self.partition()
         p = Part("Light grooves in the low wall", bv.GATES)
         for x in (7.35, 8.05, 8.75, 9.45):
-            p.box((x - 0.035, y - 0.004, ROAD_Z + 0.18), (x + 0.035, y + 0.02, bv.LOW_WALL_H - 0.12), "black")
-            p.box((x - 0.016, y - 0.008, ROAD_Z + 0.22), (x + 0.016, y, bv.LOW_WALL_H - 0.16), "strip")
+            p.box((x - 0.035, y - 0.004, ROAD_Z + 0.18), (x + 0.035, y + 0.02, top - 0.12), "black")
+            p.box((x - 0.016, y - 0.008, ROAD_Z + 0.22), (x + 0.016, y, top - 0.16), "strip")
         p.done()
         p = Part("Pebble bed", bv.GARDEN)
         slot = p.slot("pebble")
@@ -962,7 +968,9 @@ class Evening2(Evening):
         light("Cycad uplight", "SPOT", (7.35, -5.1, ROAD_Z + 0.16), 24 if DUSK else 2, (1.0, 0.74, 0.46), aim=(7.35, -4.5, ROAD_Z + 0.9), spot_size=1.3, spot_blend=0.8, shadow_soft_size=0.03)
         p.done()
         q = Part("Creepers on the low wall", bv.GARDEN)
-        trailing(q, 7.08, 9.55, y - 0.05, bv.LOW_WALL_H - 0.01, 0.03, (0.08, 0.42), 48)
+        trailing(q, 7.08, 10.0 if solid else 9.55, y - 0.05, top - 0.01, 0.03, (0.1, 0.6) if solid else (0.08, 0.42), 48)
+        if solid:
+            border(q, 7.2, 10.0, GATE_Y + 0.05, 1.78, 0.22)
         q.done()
 
 

@@ -7,10 +7,10 @@ import sys
 X0, X1, Z0, Z1 = -0.6, 10.4775 + 0.6, -0.55, 12.95                     # what the elevation shows, metres
 S = 65.4                                                               # page pixels to the metre
 LEFT, TOP = (1587 - (X1 - X0) * S) / 2, 112
-# name, shade picked from the client's ACP catalogues (or None), text, point on the elevation (x along the frontage, z height, metres)
+# name, shade picked from the client's catalogues (or None), text, point on the elevation (x along the frontage, z height, metres)
 WEST = [
     ("Slab edge bands", ("Asian Paints 8253 Raven Song", "Aludecor SD 6001 Night Grey"), "ACP is 4 mm, sand finish. All floors. About 210 sq ft.", (1.05, 10.74)),
-    ("Terracotta jaali", None, "Fired clay blocks about 210 × 210 mm, natural colour, in a slim charcoal metal frame. Not in the catalogues. About 80 sq ft.", (1.72, 9.05)),
+    ("Terracotta jaali", "Prajapati Leaf Jali", "Fired clay blocks in natural colour, in a slim charcoal metal frame. Confirm the block size, about 8 × 8 inches. About 80 sq ft.", (1.72, 9.05)),
     ("Balcony and roof ceilings", "Alutech NW 218 African Walnut", "ACP, 4 mm. Under the slabs, hidden in this view. About SOFFIT sq ft.", (1.25, 6.83)),
     ("Centre panel and entrance gate", "Heights WL 1102 Classic Teak Wood", "Wooden 3D louver, or WPC in this shade. About 80 sq ft, plus 17 on the gate.", (3.45, 5.75)),
     ("Linear LED light", None, "Warm white 3000K in a black profile. One line on each wood panel, four on the compound wall, and under slab edges and steps.", (2.675, 4.55)),
@@ -26,7 +26,7 @@ EAST = [
     ("First-floor room wall", ("Asian Paints L703 Charcoal", "Heights AN-02 Pacific Grey"), "Texture paint with vertical comb lines, or ACP. Same codes as the second floor. About 100 sq ft.", (9.85, 5.45)),
     ("Windows", None, "Black aluminium sliding frames with clear glass, in the existing openings.", (7.85, 4.75)),
     ("Hanging creepers", None, "On the jaali, balconies and compound wall. Planter boxes with a drain and drip line.", (9.55, 1.85)),
-    ("Compound wall", ("Asian Paints L703 Charcoal", "Heights AN-03 Carbon Slate Grey"), "Matt outdoor tile matched to these codes, up to pillar height. About 72 sq ft.", (8.95, 0.75)),
+    ("Compound wall", ("Somany Grande Clay Antracite", "Asian Paints L703 Charcoal"), "Matt rustic tile, 600 × 1200 mm, or paint in the code shown. Up to pillar height. About 72 sq ft.", (8.95, 0.75)),
 ]
 
 
@@ -42,7 +42,7 @@ for items, tx, a, b in ((WEST, 38, 332, 368), (EAST, 1262, 1252, 1218)):
         x, z = page(*at)
         chip = ""
         for one in (shade,) if isinstance(shade, str) else shade or ():
-            kind = "Paint" if one.startswith("Asian Paints") else "ACP"
+            kind = {"Asian": "Paint", "Somany": "Tile", "Prajapati": "Clay"}.get(one.split()[0], "ACP")
             brand, code = ("Asian Paints", one[13:]) if kind == "Paint" else one.split(" ", 1)
             data = base64.b64encode(open(f"{sys.argv[3]}/{one.replace(' ', '_')}.png", "rb").read()).decode()
             chip += f'<p class="c"><i style="background-image:url(data:image/png;base64,{data})"></i><span><em>{kind}</em>{brand} <b>{code}</b></span></p>'
@@ -65,7 +65,7 @@ div p.c {{ display: flex; gap: 7px; align-items: center; color: #a8431f; line-he
 em {{ font-style: normal; display: inline-block; width: 36px; color: #554f48 }}
 .c i {{ width: 28px; height: 18px; background-size: cover; border: 1px solid #bdb5a9; flex: none }}
 footer {{ position: absolute; left: 38px; right: 38px; top: 1052px; border-top: 1px solid #cfc8bd; padding-top: 11px; font-size: 12.5px; line-height: 1.45; color: #554f48 }}
-</style><body><h1>Front elevation: material key</h1><p class="sub">Frontage 34'-4½" (10.48 m). Two shade options where both suit: Asian Paints, or ACP from the Heights, Alutech and Aludecor catalogues. Tree and neighbours hidden.</p>
+</style><body><h1>Front elevation: material key</h1><p class="sub">Frontage 34'-4½" (10.48 m). Two shade options where both suit: Asian Paints, or ACP from the Heights, Alutech and Aludecor catalogues. Tile from Somany, jaali from Prajapati. Tree and neighbours hidden.</p>
 <img src="data:image/png;base64,{img}" alt="" style="left:{LEFT}px;top:{TOP}px;width:{(X1 - X0) * S}px;height:{(Z1 - Z0) * S}px">
 <svg width="1587" height="1122" fill="none" stroke-linejoin="round" style="left:0;top:0"><path d="M{gx} {gy} H{gx + (X1 - X0) * S}" stroke="#8d857a" stroke-width="1.5"/>{lines}</svg>{text}
 <footer>Areas are approximate, measured from the 3D model for the faces seen from the road and their returns. The long side wall is not included. No wastage added; measure on site before ordering. Building heights were worked out from site photographs. Shades were matched on screen, so approve real samples and a paint patch on site before ordering.</footer></body></html>""")

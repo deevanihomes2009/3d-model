@@ -689,32 +689,31 @@ def woven(part, c, r, key, gauge=0.006, open_front=0.0, rings=15, ribs=30, twist
         bv.tube_path(part, rim, [0.016] * 49, key, 8)
 
 
-def jaali_wall(part, u0, u1, z0, z1, y, depth, key, cell=0.21):
-    """See-through wall of fired-clay blocks: square frames, each with a leaf-shaped opening turned the other way."""
+def jaali_wall(part, u0, u1, z0, z1, y, depth, key, cell=0.205):
+    """See-through wall of fired-clay leaf blocks: a square frame crossed by two arched ribs, open at the corners, each turned the other way."""
     measure(part.name, key, (u1 - u0) * (z1 - z0))
     nu, nz = round((u1 - u0) / cell), round((z1 - z0) / cell)
     du, dz = (u1 - u0) / nu, (z1 - z0) / nz
+    slot, m, rib = part.slot(key), 14, 0.075                                       # rib and frame thickness, in blocks
+
+    def band(outer, inner, closed):
+        ring = [[part.bm.verts.new((x, yy, zz)) for x, zz in loop] for loop, yy in ((outer, y), (inner, y), (inner, y + depth), (outer, y + depth))]
+        n = len(outer)
+        for p, q in zip(ring, ring[1:] + ring[:1]):
+            for j in range(n if closed else n - 1):
+                part.bm.faces.new((p[j], p[(j + 1) % n], q[(j + 1) % n], q[j])).material_index = slot
+
     for i in range(nu):
         for k in range(nz):
-            cx, cz = u0 + (i + 0.5) * du, z0 + (k + 0.5) * dz
-            w, h, m = du / 2 - 0.002, dz / 2 - 0.002, 28
-            flip = 1 if (i + k) % 2 else -1
-            outer, inner = [], []
-            for j in range(m):
-                t = 2 * math.pi * j / m
-                c, q = math.cos(t), math.sin(t)
-                e = max(abs(c), abs(q))
-                outer.append((cx + w * c / e, cz + h * q / e))
-                a = t - flip * math.pi / 4                    # a leaf along the diagonal
-                r = 0.92 * (abs(math.cos(a)) ** 2.2 * 1.12 + 0.36)
-                r = min(r, 0.86 / e)
-                inner.append((cx + w * r * c, cz + h * r * q))
-            slot = part.slot(key)
-            ring = [[part.bm.verts.new((x, yy, zz)) for x, zz in loop] for loop, yy in ((outer, y), (inner, y), (inner, y + depth), (outer, y + depth))]
-            for a, b in zip(ring, ring[1:] + ring[:1]):
-                for j in range(m):
-                    n = (j + 1) % m
-                    part.bm.faces.new((a[j], a[n], b[n], b[j])).material_index = slot
+            x, z = u0 + i * du, z0 + k * dz
+            flip = (i + k) % 2
+            at = lambda a, b: (x + ((1 - a) if flip else a) * du, z + b * dz)  # noqa: E731
+            e, f = 0.008, rib
+            band([at(*c) for c in ((e, e), (1 - e, e), (1 - e, 1 - e), (e, 1 - e))], [at(*c) for c in ((f, f), (1 - f, f), (1 - f, 1 - f), (f, 1 - f))], True)
+            for cx, sg in ((f, 1), (1 - f, -1)):                                   # quarter circles about two opposite corners
+                arc = [math.pi / 2 * j / m for j in range(m + 1)]
+                r = 1 - 2 * f
+                band(*[[at(cx + sg * q * math.cos(t), cx + sg * q * math.sin(t)) for t in arc] for q in (r, r - 0.07)], False)
 
 
 def terrace_lounge():
@@ -726,7 +725,7 @@ def terrace_lounge():
     # Terracotta jaali on the front, under the existing beam: open blocks lit from behind; the right part stays open to the seating
     p = Part("Terracotta jaali wall", bv.GARDEN)
     ja, jb = 0.46, 2.92
-    jaali_wall(p, ja, jb, z, Z3B - 0.37, 0.0, 0.13, "terra")
+    jaali_wall(p, ja, jb, z, Z3B - 0.37, 0.0, 0.064, "terra")
     p.box((jb, -0.03, z), (jb + 0.06, 0.16, Z3B - 0.36), "char")
     p.box((0.42, -0.02, z), (ja, 0.15, Z3B - 0.36), "char")
     p.box((ja, 0.18, Z3B - 0.40), (jb, 0.21, Z3B - 0.37), "strip")

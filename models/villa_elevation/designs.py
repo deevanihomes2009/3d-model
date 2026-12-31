@@ -336,7 +336,7 @@ def end_wall(part, x0, x1, z0, z1, y, holes):
         clad(f, x0, m, z0, z1, grey, holes)
         f.box(m, m + 0.02, z0, z1, 0.0, 0.055, "black")
         clad(f, m + 0.02, x1, z0, z1, wood, holes)
-        light_line(part, x1 - 0.13, y - 0.01, holes[0][3] + 0.02, z1 - 0.32)     # one short light line, as on the middle block
+        light_line(part, x1 - 0.13, y - 0.01, z0, z1)     # one light line, full height as on the middle block
     else:
         clad(f, x0, x1, z0, z1, wood if kind == "wood" else grey, holes)
     part.box((x0, y - 0.075, z1), (x1, y - 0.03, z1 + 0.052), "black")                     # cap over the cladding

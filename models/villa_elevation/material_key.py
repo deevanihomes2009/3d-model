@@ -21,7 +21,7 @@ WEST = [
 EAST = [
     ("Second-floor end wall and column", "Heights AN-02 Pacific Grey", "Same code as the first-floor room wall. Flexi clay with fine vertical ribs. About 40 sq ft.", (8.98, 10.35)),
     ("Wood strip", "Heights WL 1102 Classic Teak Wood", "Same as the centre panel. About 26 sq ft.", (9.62, 9.75)),
-    ("Main walls", "Asian Paints 0302 Beige-N", "Exterior paint, with fine grooves for the panel lines. About 360 sq ft, plus 130 in the ground-floor bay.", (8.00, 8.95)),
+    ("Main walls", "Asian Paints 0302 Beige-N", "Exterior paint with fine panel grooves. About 490 sq ft, with the ground-floor bay.", (8.00, 8.95)),
     ("Railings", "Heights HS-802 Glamour Grey", "Existing railings kept, painted to match this shade.", (9.02, 7.93)),
     ("First-floor room wall", "Heights AN-02 Pacific Grey", "Same code as the second-floor end wall. Flexi clay with fine vertical ribs. About 100 sq ft.", (9.85, 5.45)),
     ("Windows", None, "Black aluminium sliding frames with clear glass, in the existing openings.", (7.85, 4.75)),

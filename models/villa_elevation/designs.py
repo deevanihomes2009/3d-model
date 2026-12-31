@@ -126,6 +126,7 @@ def common_materials():
     texture("basalt", "Dark grey stone slab", (0.046, 0.046, 0.048), (0.082, 0.081, 0.082), "stone_c.png", 1.5, 0.45, bump=0.002, height="slate_c.png", vary=0.12)
     texture("blackgranite", "Black granite, polished", (0.0045, 0.0045, 0.005), (0.036, 0.036, 0.038), "granite_c.png", 0.40, 0.10, vary=0.10)
     texture("clay", "Flexible clay panel", (0.034, 0.035, 0.037), (0.086, 0.088, 0.091), "sandstone_c.png", 1.1, 0.95, bump=0.002, height="sandstone_c.png", vary=0.02)
+    texture("clay_up", "Flexible clay panel, second floor", (0.080, 0.082, 0.085), (0.182, 0.186, 0.190), "sandstone_c.png", 1.1, 0.95, bump=0.002, height="sandstone_c.png", vary=0.02)
     texture("greymetal", "Grey powder-coated metal", (0.165, 0.168, 0.172), (0.200, 0.203, 0.207), "plaster_c.png", 1.5, 0.45, 0.25, vary=0.04)
     M["bronze"] = Mat("Dark bronze metal", (0.105, 0.058, 0.030), 0.45, 0.6).mat
     texture("pebble", "Black river pebbles", (0.016, 0.016, 0.017), (0.055, 0.054, 0.054), "stone_c.png", 0.5, 0.42, vary=0.35)
@@ -327,14 +328,14 @@ def done(self, bevel=0.0):
 
 
 def end_wall(part, x0, x1, z0, z1, y, holes):
-    """The tall wall where the roof railing ends: grey clay panels, teak fins, or teak over the door with grey beside it."""
+    """The tall wall where the roof railing ends: grey clay panels, teak fins, or grey round the door with teak beside it."""
     kind = ARG[ARG.index("--tower") + 1] if "--tower" in ARG else "mix"
-    f, wood, grey = Face(part, y), ("flute", "teak_v", 0.085, 0.048, 0.045), ("clay", "clay", 0.60)
+    f, wood, grey = Face(part, y), ("flute", "teak_v", 0.085, 0.048, 0.045), ("clay", "clay_up", 0.60)
     if kind == "mix":
         m = holes[0][1] + 0.05
-        clad(f, x0, m, z0, z1, wood, holes)
+        clad(f, x0, m, z0, z1, grey, holes)
         f.box(m, m + 0.02, z0, z1, 0.0, 0.055, "black")
-        clad(f, m + 0.02, x1, z0, z1, grey, holes)
+        clad(f, m + 0.02, x1, z0, z1, wood, holes)
     else:
         clad(f, x0, x1, z0, z1, wood if kind == "wood" else grey, holes)
     part.box((x0, y - 0.075, z1), (x1, y - 0.03, z1 + 0.052), "black")                     # cap over the cladding
@@ -911,7 +912,7 @@ class Evening2(Evening):
     gate = ("flute", "greymetal", 0.06, 0.036, 0.022)
     entry = ("flute", "teak_v", 0.085, 0.060, 0.02)
     both = False
-    swap = {"Columns clad": {"granite": "blackgranite"}, "First floor walls": {"paint": "lime"}, "Terrace column": {"acp": "char"}, "Terrace structure": {"paint": "lime"},
+    swap = {"Columns clad": {"granite": "blackgranite"}, "First floor walls": {"paint": "lime"}, "Terrace column": {"acp": "clay_up"}, "Terrace structure": {"paint": "lime"},
             "Ramp - cobble": {"cobble": "pave"}, "Side walls": {"acp": "char", "paint_side": "lime"}, "Railing": {"rail": "greymetal"}}
 
     def block(self):
@@ -932,12 +933,13 @@ class Evening2(Evening):
         for x in (6.38, 7.44, 8.40, 9.80):
             light("Stone graze", "SPOT", (x, y - 0.24, Z2B - 0.05), 48 if DUSK else 8, (1.0, 0.84, 0.66), aim=(x, y, Z1T + 0.4), spot_size=1.5, spot_blend=1.0, shadow_soft_size=0.02)
         # One small focus light at the top of the grey on the second floor, so it reads as the grey of the first floor
-        p, x, y, z = Part("End wall focus light"), 9.75, -0.17, 11.08
+        p, x, y, z = Part("End wall focus light"), 9.0, -0.17, 11.08
+        clad(Face(p, -0.2), 10.03, 10.36, Z2B + 0.2, 11.62, ("clay", "clay_up", 0.60))       # the column beside it in the same grey
         p.box((x - 0.03, y, z + 0.05), (x + 0.03, -0.02, z + 0.09), "black")
         p.tube((x, y, z), (x, y, z + 0.15), 0.036, 0.036, "black", 24)
         p.tube((x, y, z - 0.004), (x, y, z + 0.001), 0.028, 0.028, "strip", 24)
         p.done()
-        light("End wall focus", "SPOT", (x, y - 0.03, z - 0.03), 75 if DUSK else 8, (1.0, 0.84, 0.66), aim=(x, 0.02, 9.2), spot_size=1.35, spot_blend=1.0, shadow_soft_size=0.02)
+        light("End wall focus", "SPOT", (x, y - 0.03, z - 0.03), 75 if DUSK else 8, (1.0, 0.84, 0.66), aim=(x, 0.02, 9.4), spot_size=1.6, spot_blend=1.0, shadow_soft_size=0.02)
 
     def partition(self):
         """Safety screen on the low compound wall: teak fins at both ends, a leaf-cut metal panel like the jaali between them."""

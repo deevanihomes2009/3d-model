@@ -1,5 +1,5 @@
 """First-floor living area: the sofa wall finished with raised arch mouldings, globe wall lights and one large picture.
-python living_room.py OUT.png WIDTH SAMPLES [--garden | --tv | --corner 1..4] [--brown] [--plain] [--save FILE.blend]
+python living_room.py OUT.png WIDTH SAMPLES [--garden | --tv | --corner 1..5] [--brown] [--plain] [--paper WALLPAPER.png] [--save FILE.blend]
 Views: the sofa wall, the planters and dining table (--garden), the TV wall (--tv); --brown is the second colour scheme.
 
 Sizes were read from the site photo and checked against the plan. X runs along the sofa wall from the children's-room corner,
@@ -13,7 +13,7 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 from site_room import FT, add_bevels, bpy, finish, lamp, lux, match_camera, render, start
 from luxury import Zone, pillow, place, puff
 from mathutils.geometry import tessellate_polygon
@@ -24,6 +24,7 @@ LONG, DEEP = 27.0, 19.625
 COL, OUT = (END - 2.0, END), 0.13           # RCC column closing the sofa wall, 2'-0" wide on the plan, and how far its finish stands out
 CUT = (sum(COL) / 2, LONG)                  # cut-out in the slab, 3'-0" deep: as built it runs from the middle of that column to the bedroom wall (14'-4 1/2"; the plan draws 7'-7 1/2"), open to daylight above
 ROOF = 21.5
+PAPER = os.path.abspath(sys.argv[sys.argv.index("--paper") + 1]) if "--paper" in sys.argv else None      # wallpaper chosen for the side-sofa wall, see wallpaper.py
 KIT = (23.2, 26.6, 8.0)                    # opening towards the kitchen in the TV wall: from, to, height
 TRAY, RING = (2.6, -16.6, 25.0, -4.4, 2.1), (4.0, -15.2, 23.6, -5.8, 1.8)
 MADE = os.path.join(os.environ.get("TMPDIR", "/tmp"), "living_room_maps")
@@ -33,15 +34,17 @@ SOFA = (0.155, 0.088, 0.056) if BROWN else (0.455, 0.545, 0.365)
 HILLS = (((226, 176, 156), (238, 212, 192)), ((46, 124, 128), (128, 178, 172)), ((222, 164, 62), (236, 200, 132)), ((190, 84, 52), (222, 146, 112)), ((30, 54, 88), (74, 104, 136))) if BROWN else \
         (((190, 204, 164), (216, 218, 192)), ((156, 178, 126), (200, 208, 170)), ((108, 134, 88), (166, 184, 134)), ((184, 158, 118), (212, 196, 164)), ((58, 82, 56), (112, 136, 92)))
 LOOKS = {
-    "lam": ((0.090, 0.048, 0.029) if BROWN else (0.325, 0.400, 0.245), 0.42), "lamc": ((0.60, 0.53, 0.43), 0.45),
-    "ven": ((1, 1, 1), 0.34, 0, "oak" if BROWN else "walnut", 1.25, "oak_n" if BROWN else "walnut_n", dict(coat=0.15)),
+    "lam": ((0.090, 0.048, 0.029) if BROWN else (0.325, 0.400, 0.245), 0.42), "lamc": ((0.60, 0.53, 0.43), 0.22),
+    "ven": ((1, 1, 1), 0.34, 0, "walnut", 1.25, "walnut_n", dict(coat=0.25)),
+    "emperador": ((1, 1, 1), 0.10, 0, "emperador", 2.2, None, dict(coat=0.4)), "champ": ((0.80, 0.71, 0.57), 0.38, 0.12),
+    "shine": ((0.80, 0.62, 0.40), 0.05, 1), "clear": ((0.90, 0.86, 0.80), 0.02, 0, None, 1, None, dict(alpha=0.10)),
     "halo": ((1.0, 0.74, 0.46), 1, 0, None, 1, None, dict(glow=7)),
     "wall": ((0.565, 0.515, 0.455), 0.72), "mould": ((0.575, 0.525, 0.465), 0.5), "ceil": ((0.67, 0.63, 0.575), 0.85),
     "groove": ((0.16, 0.14, 0.12), 0.8), "blackm": ((0.012, 0.011, 0.010), 0.38, 0.3), "stoneb": ((0.022, 0.020, 0.019), 0.55),
     "skirt": ((1, 1, 1), 0.16, 0, "marquina", 1.8, None, dict(coat=0.3)),
     "opal": ((1.0, 0.85, 0.66), 0.3, 0, None, 1, None, dict(glow=2.4)), "strip": ((1.0, 0.78, 0.55), 1, 0, None, 1, None, dict(glow=9)),
     "track": ((1.0, 0.86, 0.68), 1, 0, None, 1, None, dict(glow=22)),
-    "sofa": ((1, 1, 1), 0.92, 0, "linen_ivory", 0.24, "linen_n", dict(sheen=0.35)), "boucle": ((1, 1, 1), 0.95, 0, "boucle_ivory", 0.2, "boucle_n", dict(sheen=0.35)),
+    "sofa": ((1, 1, 1), 0.72, 0, "linen_ivory", 0.12, "velvet_n", dict(sheen=0.4)), "boucle": ((1, 1, 1), 0.95, 0, "boucle_ivory", 0.2, "boucle_n", dict(sheen=0.35)),
     "throw": ((1, 1, 1), 0.95, 0, "linen_grey", 0.16, "linen_n", dict(sheen=0.4)),
     "olive": ((0.115, 0.15, 0.062), 0.55), "olive2": ((0.18, 0.215, 0.105), 0.6), "twig": ((0.12, 0.085, 0.05), 0.8),
     "blade": ((0.10, 0.19, 0.045), 0.5), "soil": ((0.045, 0.032, 0.022), 0.95),
@@ -73,38 +76,53 @@ def noise(h, w, power, rng):
 
 
 def maps():
-    """Our own picture (layered hills in ivory, sage and gold) and the carved rug."""
+    """Our own two-colour painting, the ginkgo wallpaper and the carved rug."""
     os.makedirs(MADE, exist_ok=True)
     rng = np.random.default_rng(4)
-    w, h = 1100, 1600                                                                # layered hills, mist and a gold sun
+    # painting in two colours only: ivory and one deep shade, wide flowing ribbons with a brushed edge
+    w, h = 1100, 1600
     yy, xx = np.mgrid[0:h, 0:w] / w
-    a = np.array((222, 212, 192.0)) + (np.array((196, 186, 162.0)) - (222, 212, 192)) * np.clip(yy / 0.7, 0, 1)[..., None]
-    grain, wash = noise(h, w, 0.25, rng), noise(h, w, 1.7, rng)
-    gold = np.array((186, 138, 66.0)) * (1 + 0.16 * noise(h, w, 1.1, rng))[..., None]
-    r = np.hypot(xx - 0.64, yy - 0.40)
-    a = np.where((r < 0.185)[..., None], gold, a)
-    a = np.where((np.abs(r - 0.225) < 0.0022)[..., None], gold, a)
-    for (c0, c1), (base, slope, amp, freq, ph) in zip(HILLS, ((0.56, -0.10, 0.07, 3.1, 0.3), (0.70, 0.16, 0.08, 2.7, 2.2), (0.86, -0.20, 0.09, 3.6, 4.0), (1.06, 0.13, 0.10, 2.4, 1.2), (1.19, -0.16, 0.08, 3.3, 5.0))):
-        line = base + slope * (xx - 0.5) + amp * np.sin(freq * xx + ph) + 0.012 * np.sin(11 * xx + ph)
-        t = np.clip((yy - line) / 0.36, 0, 1)[..., None]
-        body = np.array(c0, float) * (1 - t) + np.array(c1, float) * t
-        a = np.where((yy > line)[..., None], body * (1 + 0.045 * wash)[..., None], a)
-        a = np.where((np.abs(yy - line) < 0.0032 + 0.0012 * np.sin(9 * xx + ph))[..., None], gold, a)
-    a = a * (1 + 0.035 * grain + 0.03 * wash)[..., None]
+    deep, pale = np.array((22, 74, 78.0) if BROWN else (74, 104, 58.0)), np.array((234, 224, 204.0))
+    slow, brush = noise(h, w, 2.4, rng), noise(h, w, 1.2, rng)
+    u = 1.15 * np.hypot(xx - 1.12, yy - 0.10) + 0.36 * np.sin(2.6 * yy + 1.1 * xx + 0.4) + 0.045 * slow
+    f = np.sin(6.1 * u - 0.5) + 0.17 * np.sin(17 * u + 3 * xx)
+    k = np.clip((f + 0.10 + 0.05 * brush) / 0.05, 0, 1)[..., None]
+    comb = np.sin(190 * u + 1.6 * brush) * 0.5 + 0.5                                       # marks of a wide brush following the ribbons
+    a = pale * (1 + 0.035 * brush + 0.03 * comb)[..., None] * (1 - k) + deep * (1 + 0.16 * brush + 0.22 * comb)[..., None] * k
     Image.fromarray(a.clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7)).save(f"{MADE}/art.png")
-    # second picture, for the dining wall: overlapping pebbles and arches in the same colours
-    w, h = 1700, 1000
+    # wallpaper for the side-sofa wall, 12'-9" x 9'-6": ginkgo leaves drifting across silk in beige, bronze and gold
+    w, h = 3060, 2280
+    silk = noise(h, w, 0.5, rng)
+    cloud = noise(h, w, 2.2, rng)
     yy, xx = np.mgrid[0:h, 0:w] / h
-    b = np.zeros((h, w, 3)) + (232, 220, 200)
-    wash = noise(h, w, 1.6, rng)
-    for cx, cy, rx, ry, c in ((0.42, 0.62, 0.30, 0.40, (224, 178, 158)), (0.95, 0.40, 0.26, 0.26, (222, 164, 62)), (1.30, 0.70, 0.30, 0.44, (46, 124, 128)), (0.70, 0.80, 0.24, 0.30, (190, 84, 52)),
-                              (1.12, 0.92, 0.22, 0.26, (30, 54, 88)), (0.22, 0.25, 0.10, 0.10, (150, 104, 70)), (1.52, 0.26, 0.09, 0.09, (190, 84, 52))):
-        r = (np.abs((xx - cx) / rx) ** 2.3 + np.abs((yy - cy) / ry) ** 2.3) ** (1 / 2.3) + 0.02 * wash
-        k = np.clip((1 - r) / 0.012, 0, 1)[..., None] * 0.93
-        b = b * (1 - k) + np.array(c, float) * (1 + 0.07 * wash)[..., None] * k
-        b = np.where((np.abs(r - 1.07) < 0.006)[..., None], (186, 138, 66), b)
-    b = b * (1 + 0.035 * noise(h, w, 0.25, rng))[..., None]
-    Image.fromarray(b.clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7)).save(f"{MADE}/art_b.png")
+    base = np.array((214, 198, 172.0)) * (1 + 0.055 * cloud + 0.018 * silk + 0.02 * np.sin(yy * 2280 * 1.1))[..., None]
+    im = Image.fromarray(base.clip(0, 255).astype(np.uint8)).convert("RGBA").resize((w * 2, h * 2))
+    tones = ((200, 178, 146), (184, 156, 120), (150, 116, 84), (228, 214, 190), (222, 206, 178), (194, 154, 98), (122, 90, 64)) if BROWN else ((196, 190, 150), (164, 172, 124), (124, 140, 92), (226, 220, 192), (184, 150, 88), (150, 160, 112))
+    line = (176, 128, 58)
+    for q in range(150):
+        x, y = rng.uniform(0, 1.342), rng.uniform(0, 1)
+        keep = np.clip(1.15 - 1.75 * abs((y - 0.92) + 0.62 * x), 0.06, 1)                    # a loose diagonal drift, thin towards the edges
+        if rng.uniform() > keep:
+            continue
+        R, turn = rng.uniform(0.05, 0.135) * h * 2, rng.uniform(-math.pi, math.pi)
+        c, z0 = tones[rng.integers(len(tones))], np.array((x * h * 2, y * h * 2))
+        th = np.linspace(-1.35, 1.35, 120)
+        rr = R * (1 - 0.42 * np.exp(-(th / 0.055) ** 2) - 0.24 * np.abs(th / 1.35) ** 5 + 0.022 * np.sin(23 * th + q) + 0.02 * np.sin(9 * th + 2 * q))
+        pt = lambda ang, r: (z0[0] + r * math.sin(ang + turn), z0[1] - r * math.cos(ang + turn))
+        n = int(R * 1.05)
+        x0, y0 = int(z0[0]) - n, int(z0[1]) - n
+        tile = Image.new("RGBA", (2 * n, 2 * n))
+        d = ImageDraw.Draw(tile)
+        P = [(p[0] - x0, p[1] - y0) for p in [tuple(z0)] + [pt(a1, r1) for a1, r1 in zip(th, rr)]]
+        d.polygon(P, fill=(*c, 225 if q % 4 else 120))
+        for a1, r1 in list(zip(th, rr))[2:-2:3]:
+            g = pt(a1, r1 * 0.97)
+            d.line((z0[0] - x0, z0[1] - y0, g[0] - x0, g[1] - y0), fill=(*(line if q % 3 == 0 else tuple(int(v * 0.86) for v in c)), 200), width=3)
+        d.line(P + [P[0]], fill=(*line, 255), width=6 if q % 2 else 4)
+        im.alpha_composite(tile, (max(x0, 0), max(y0, 0)), (max(-x0, 0), max(-y0, 0)))
+        s1 = [pt(math.pi + 0.35 * v, R * 0.95 * v) for v in np.linspace(0, 1, 14)]
+        ImageDraw.Draw(im).line(s1, fill=(*line, 255), width=7)
+    im.convert("RGB").resize((w, h), Image.LANCZOS).save(f"{MADE}/paper.png")
     # rug 9' x 10': ribs that sweep round quarter circles, straight ribs in the spare corner
     s = 200
     w, h = 9 * s, 10 * s
@@ -222,15 +240,15 @@ def building(z, sc):
     for r, lo, hi in ((TRAY, HC, HC + 0.3), (RING, low, low + 0.3)):
         p = rounded(r)
         band(z, p, lo, hi, "ceil")
-        band(z, rounded(grow(r, -0.004)), lo + 0.12, lo + 0.145, "groove")
+        band(z, rounded(grow(r, -0.004)), lo + 0.12, lo + 0.150, "gold")
         slab(z, rounded(grow(r, 0.12)), p, hi, "ceil")
         band(z, rounded(grow(r, 0.10)), hi + 0.005, hi + 0.04, "strip")
     slab(z, rounded(grow(TRAY, 1.0)), rounded(grow(RING, 0.42)), deck, "ceil")
     band(z, rounded(grow(TRAY, 1.0)), HC, deck, "ceil")
     band(z, rounded(grow(RING, 0.42)), low, top, "ceil")
-    band(z, rounded(grow(RING, 0.424)), low + 0.12, low + 0.145, "groove")
+    band(z, rounded(grow(RING, 0.424)), low + 0.12, low + 0.150, "gold")
     slab(z, rounded(grow(RING, 0.42)), rounded(RING), low, "ceil")
-    slab(z, rounded(grow(RING, 0.42)), None, top, "ceil")
+    slab(z, rounded(grow(RING, 0.42)), None, top, "champ")
     # strip along the sofa wall: higher, its edge hides a light that washes the wall
     z.box(-0.2, -GAP - 0.4, HI, CUT[0], 0.6, HI + 0.1, "ceil")
     z.box(0, -GAP - 0.06, HC, LONG, -GAP, HC + 0.2, "ceil")
@@ -312,22 +330,26 @@ def cushion(b, x0, y0, z0, x1, y1, z1, key, e=7.0, n=22, crease=0.02, seed=0, le
 
 
 def sofa(b, cx, cy, w, d, face, seats=3, cushions=(), seed=0):
-    """Slim-armed sofa on thin black legs. Local -y is the front."""
+    """Deep velvet sofa: back and arms in upright channels, walnut plinth with a brass line. Local -y is the front."""
     b.at(cx, cy, 0, face)
-    k, h, arm = w / 2, d / 2, 0.42
-    for x in (-k + 0.25, k - 0.25):
-        for y in (-h + 0.25, h - 0.25):
-            b.rod((x, y, 0), (x, y, 0.5), 0.045, "blackm", 12)
-    cushion(b, -k + 0.05, -h + 0.06, 0.45, k - 0.05, h - 0.03, 0.98, "sofa", 16, 14, 0.004, seed)
-    for s in (-1, 1):
+    k, h, arm = w / 2, d / 2, 0.46
+    b.box(-k + 0.14, -h + 0.16, 0, k - 0.14, h - 0.12, 0.26, "ven")
+    b.box(-k + 0.10, -h + 0.12, 0.26, k - 0.10, h - 0.08, 0.30, "gold")
+    cushion(b, -k + 0.05, -h + 0.04, 0.30, k - 0.05, h - 0.1, 0.98, "sofa", 16, 14, 0.004, seed)
+    n = round(w / 0.44)
+    for i in range(n):                                                                              # back
+        cushion(b, -k + w * i / n - 0.008, h - 0.50, 0.30, -k + w * (i + 1) / n + 0.008, h, 2.62, "sofa", 5, 12, 0.003, seed + 200 + i)
+    m = round((d - 0.3) / 0.42)
+    for s in (-1, 1):                                                                               # arms
         a, c = sorted((s * k, s * (k - arm)))
-        cushion(b, a, -h, 0.45, c, h, 2.08, "sofa", 11, 16, 0.006, seed + 3 + s)
-    cushion(b, -k + 0.1, h - 0.45, 0.5, k - 0.1, h, 2.45, "sofa", 14, 14, 0.006, seed + 7)
+        for i in range(m):
+            y = -h + (d - 0.3) * i / m
+            cushion(b, a, y - 0.008, 0.30, c, y + (d - 0.3) / m + 0.008, 2.02 + 0.10 * i / m, "sofa", 5, 12, 0.003, seed + 100 + i + 50 * s)
     s = (w - 2 * arm) / seats
     for i in range(seats):
         u = -k + arm + i * s
-        cushion(b, u + 0.012, -h - 0.05, 0.97, u + s - 0.012, h - 0.42, 1.55, "sofa", 9, 22, 0.012, seed + 10 + i, crown=0.05)
-        cushion(b, u + 0.015, h - 1.02, 1.5, u + s - 0.015, h - 0.36, 2.86, "sofa", 6, 22, 0.022, seed + 20 + i, lean=0.13, crown=0.07)
+        cushion(b, u + 0.012, -h - 0.05, 0.97, u + s - 0.012, h - 0.46, 1.55, "sofa", 9, 22, 0.012, seed + 10 + i, crown=0.05)
+        cushion(b, u + 0.015, h - 1.02, 1.5, u + s - 0.015, h - 0.40, 2.80, "sofa", 6, 22, 0.022, seed + 20 + i, lean=0.13, crown=0.07)
     for u, kind, size, roll, out in cushions:
         pillow(b, u, h - 1.24 - out, 1.56 + size[1] / 2, size[0], size[1], 0.52, kind, 0.3, 0.0, roll, 20)
 
@@ -364,29 +386,40 @@ def vase(b, x, y, z, s=1.0):
                     (0.16 * s, z + 0.9 * s), (0.14 * s, z + 0.78 * s), (0.001, z + 0.7 * s)], "stoneb", 36, caps=False)
 
 
-def round_table(b, x, y, r, h, base):
+def round_table(b, x, y, r, h, base, top="calacatta"):
     b.at()
-    b.turned(x, y, [(0.001, h - 0.13), (r - 0.05, h - 0.13), (r, h - 0.09), (r, h - 0.03), (r - 0.03, h), (0.001, h)], "stoneb", 72, caps=False)
-    b.turned(x, y, [(0.001, 0), (base - 0.03, 0), (base, 0.03), (base, h - 0.13)], "stoneb", 48, caps=False)
+    b.turned(x, y, [(0.001, h - 0.12), (r - 0.02, h - 0.12), (r, h - 0.10), (r, h - 0.02), (r - 0.02, h), (0.001, h)], top, 72, caps=False)
+    b.turned(x, y, [(r - 0.05, h - 0.17), (r + 0.012, h - 0.17), (r + 0.012, h - 0.09), (r - 0.05, h - 0.09)], "gold", 72, caps=False)
+    drum(b, x, y, base, 0, h - 0.13)
+
+
+def drum(b, x, y, r, z0, z1):
+    b.turned(x, y, [(r - 0.01, z0 + 0.03), (r - 0.01, z1)], "ven", 60)
+    q = np.linspace(0, 2 * math.pi, 81)
+    ribbed(b, [(x + r * math.cos(t), y + r * math.sin(t)) for t in q], z0 + 0.06, z1 - 0.05, "ven", 0.12, 0.05)
+    for h in (z0, z1 - 0.06):
+        b.turned(x, y, [(0.001, h), (r + 0.07, h), (r + 0.07, h + 0.06), (0.001, h + 0.06)], "gold", 60, caps=False)
 
 
 def furniture(z, sc):
-    sofa(z, 6.55, -1.72, 7.3, 2.95, "S", cushions=((-2.35, "v_teal" if BROWN else "v_gold", (1.65, 1.35), 0.05, 0.0), (-1.55, "boucle", (1.4, 1.2), -0.06, 0.28)), seed=1)
-    sofa(z, 1.65, -7.6, 7.0, 2.95, "E", cushions=((2.2, "v_gold", (1.5, 1.3), -0.05, 0.0), (-2.3, "boucle", (1.45, 1.25), 0.05, 0.0)), seed=40)
-    sofa(z, 11.95, -7.0, 6.6, 2.95, "W", cushions=((-2.1, "boucle", (1.5, 1.3), 0.05, 0.0),), seed=80)
+    c1, c2 = ("v_teal", "v_gold") if BROWN else ("v_gold", "boucle")
+    sofa(z, 6.55, -1.72, 7.3, 2.95, "S", cushions=((-2.5, c1, (1.6, 1.35), 0.05, 0.0), (-1.75, "boucle", (1.35, 1.15), -0.06, 0.28), (2.45, "boucle", (1.5, 1.3), -0.05, 0.0)), seed=1)
+    sofa(z, 1.65, -7.6, 7.0, 2.95, "E", cushions=((2.4, c1, (1.5, 1.3), -0.05, 0.0), (1.7, "boucle", (1.3, 1.1), 0.05, 0.28), (-2.3, "boucle", (1.45, 1.25), 0.05, 0.0)), seed=40)
+    sofa(z, 11.95, -7.0, 6.6, 2.95, "W", cushions=((-2.2, "boucle", (1.5, 1.3), 0.05, 0.0), (2.15, c1, (1.45, 1.25), 0.05, 0.0)), seed=80)
     # rug under the group
     sheet(sc, "Rug", [(2.6, -12.3, 0.055), (11.6, -12.3, 0.055), (11.6, -2.3, 0.055), (2.6, -2.3, 0.055)], picture_material("Rug", f"{MADE}/rug.png", 0.97, f"{MADE}/rug_h.png"))
     z.at()
     z.box(2.6, -12.3, 0, 11.6, -2.3, 0.05, "bowl")
     # centre table with a vase of olive, a book and a bowl; a side table at each end of the sofa
-    round_table(z, 6.9, -7.3, 1.65, 1.2, 0.72)
-    jar(z, 6.25, -6.75, 1.2, 1.0, False)
-    twigs(z, 6.25, -6.75, 1.75, 3, 11, 1.45)
-    jar(z, 6.95, -6.45, 1.2, 0.95, True)
-    z.soft(6.85, -8.15, 1.2, 7.95, -7.35, 1.33, "cover", 0.012, 2)
-    z.box(6.87, -8.13, 1.225, 7.96, -7.37, 1.305, "page")
-    z.soft(6.95, -8.07, 1.33, 7.85, -7.43, 1.43, "v_rust" if BROWN else "v_emerald", 0.012, 2)
-    z.turned(7.4, -7.75, [(0.001, 1.43), (0.14, 1.43), (0.3, 1.56), (0.36, 1.68), (0.34, 1.68), (0.27, 1.58), (0.001, 1.5)], "bowl", 40, caps=False)
+    round_table(z, 6.7, -7.0, 1.6, 1.2, 0.95)
+    round_table(z, 8.15, -8.75, 0.85, 0.92, 0.5, "emperador")
+    jar(z, 6.1, -6.5, 1.2, 1.0, False)
+    twigs(z, 6.1, -6.5, 1.75, 3, 11, 1.45)
+    jar(z, 6.85, -6.2, 1.2, 0.95, True)
+    z.soft(6.45, -7.85, 1.2, 7.55, -7.05, 1.33, "cover", 0.012, 2)
+    z.box(6.47, -7.83, 1.225, 7.56, -7.07, 1.305, "page")
+    z.soft(6.55, -7.77, 1.33, 7.45, -7.13, 1.43, "v_rust" if BROWN else "v_emerald", 0.012, 2)
+    z.turned(7.0, -7.45, [(0.001, 1.43), (0.14, 1.43), (0.3, 1.56), (0.36, 1.68), (0.34, 1.68), (0.27, 1.58), (0.001, 1.5)], "bowl", 40, caps=False)
     round_table(z, 1.45, -1.45, 0.78, 1.65, 0.32)
     round_table(z, 11.05, -1.5, 0.78, 1.65, 0.32)
     clay_arch(z, 11.0, -1.5, 1.65, 1.15, 0.35, 5)
@@ -396,8 +429,9 @@ def furniture(z, sc):
     # the near side of the dining table, where the plan has it
     z.at()
     z.soft(17.3, -11.8, 2.36, 20.9, -6.1, 2.5, "calacatta", 0.05, 3)
+    z.box(17.36, -11.74, 2.33, 20.84, -6.16, 2.365, "gold")
     for y in (-10.4, -7.5):
-        z.turned(19.1, y, [(0.62, 0), (0.62, 0.1), (0.42, 0.14), (0.36, 1.2), (0.5, 2.36)], "stoneb", 40)
+        drum(z, 19.1, y, 0.62, 0, 2.37)
     for y in (-7.2, -8.95, -10.7):
         dining_chair(z, 16.55, y, 0)
         dining_chair(z, 21.65, y, math.pi)
@@ -713,6 +747,15 @@ def tv_wall(z, sc):
         z.box(u - 0.012, -D - 0.006, led, u + 0.012, -D + 0.01, top, "gold")
     z.box(L - 0.03, -D, led, L, 0, top, "ven")
     z.box(s0, -D, led, s0 + 0.04, 0, top, "ven")
+    for a, b in ((s0 + 0.04, 2.12), (L - 0.72, L - 0.03)):                                            # upright louvers at both ends
+        n = round((b - a) / 0.115)
+        w, v, f = (b - a) / n, [], []
+        for i in range(n):
+            k = len(v)
+            v += [(a + w * (i + 0.5 - 0.47 * math.cos(math.pi * j / 6)), -D - 0.055 * math.sin(math.pi * j / 6), h) for h in (led, top) for j in range(7)]
+            f += [(k + j, k + j + 1, k + j + 8, k + j + 7) for j in range(6)]
+        z.add(v, f, "ven", True)
+        z.box(b if a < 5 else a - 0.03, -D - 0.06, led, b + 0.03 if a < 5 else a, -D, top, "gold")
     # the arch: brass edge, cream laminate lining with a reeded back, light tucked round it
     inner = [(ac - ar, led)] + [(ac + ar * math.cos(t), spring + ar * math.sin(t)) for t in np.linspace(math.pi, 0, 41)] + [(ac + ar, led)]
     outer = [(ac - ar - 0.13, led)] + arc + [(ac + ar + 0.13, led)]
@@ -732,7 +775,7 @@ def tv_wall(z, sc):
     # raised TV board in the sofa colour, floating on light, and the TV
     a, b, lo, hi = 2.3, 9.35, 2.6, 6.65
     board(round_rect(a + 0.05, b - 0.05, lo + 0.05, hi - 0.05, 0.28), D, D + 0.10, "led")
-    board(round_rect(a, b, lo, hi, 0.32), D + 0.12, D + 0.24, "lam")
+    board(round_rect(a, b, lo, hi, 0.32), D + 0.12, D + 0.24, "emperador" if BROWN else "lam")
     board(round_rect(a - 0.018, b + 0.018, lo - 0.018, hi + 0.018, 0.33), D + 0.13, D + 0.17, "gold")
     c, w, h = (a + b) / 2, 5.7, 3.25                                                                 # 75 inch
     y = (lo + hi) / 2
@@ -759,7 +802,7 @@ def tv_wall(z, sc):
     n = 7
     for i in range(n):
         a, b = r + (L - r) * i / n, r + (L - r) * (i + 1) / n
-        z.soft(a + 0.012, -DC - 0.06, 0.55, b - 0.012, -DC + 0.02, 1.70, "lam", 0.012, 2)
+        z.soft(a + 0.012, -DC - 0.06, 0.55, b - 0.012, -DC + 0.02, 1.70, "lamc" if BROWN else "lam", 0.012, 2)
         z.box(a + 0.012, -DC - 0.045, 1.715, b - 0.012, -DC + 0.01, 1.735, "gold")
     # things on show
     z.at()
@@ -797,35 +840,23 @@ def tv_wall(z, sc):
 
 def rest_of_room(z, sc):
     """What the other corners of the room show: children's-room wall, dining end wall, pooja, passage doors, a look into the kitchen lobby."""
-    # wall behind the side sofa: arch mouldings and a set of round panels in veneer, lacquer and brass
-    e = (0, 0, 0, "E")
-    for a, b in ((-12.7, -10.8), (-10.3, -4.9), (-4.4, -2.5)):
-        mould(z, a, b, 9.05, 0.85, at=e)
-    z.at(*e)
-    for u, h, r, key in ((-8.75, 5.75, 0.78, "lam"), (-7.25, 6.45, 0.62, "ven"), (-7.3, 4.95, 0.60, "lamc"), (-6.05, 5.65, 0.52, "bronze"), (-6.0, 6.9, 0.30, "v_teal" if BROWN else "lam")):
-        n = 56
-        for d0, d1, q, k in ((0, 0.09, r, key), (0, 0.075, r + 0.022, "gold")):
-            c = [(u + q * math.cos(2 * math.pi * i / n), h + q * math.sin(2 * math.pi * i / n)) for i in range(n)]
-            z.add([(x, -d, y) for d in (d1, d0) for x, y in c], [tuple(range(n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], k)
+    # wall behind the side sofa: wallpaper from edge to edge, no frame
+    a, c, lo, hi = -DEEP + 6.25, 0.0, 0.27, HC + 0.02
+    sheet(sc, "Wallpaper", [(0.012, a, lo), (0.012, c, lo), (0.012, c, hi), (0.012, a, hi)], picture_material("Wallpaper", PAPER or f"{MADE}/paper.png", 0.5))
+    for y in (-3.6, -10.6):
+        lamp(sc, "SPOT", (2.7, y, HC - 0.04), 34, (1, 0.87, 0.72), 0.05, aim=(-0.62, 0, -0.85), spot=64, blend=0.9)
     z.at()
     lamp(sc, "SPOT", (3.0, -7.3, HC - 0.04), 40, (1, 0.87, 0.72), 0.05, aim=(-0.62, 0, -0.85), spot=60, blend=0.9)
-    # dining end wall: wide picture between two narrow arches, bedroom door
+    # dining end wall: crockery unit between two wall lights
     e = (LONG, 0, 0, "W")
-    for a, b in ((3.6, 4.95), (5.4, 10.4), (10.85, 12.2)):
-        mould(z, a, b, 9.05, 0.67 if b - a < 2 else 0.85, at=e)
     z.at(*e)
-    a, c, lo, hi = 5.95, 9.85, 3.7, 6.0
-    for q in ((a - 0.05, lo - 0.05, a, hi + 0.05), (c, lo - 0.05, c + 0.05, hi + 0.05), (a, lo - 0.05, c, lo), (a, hi, c, hi + 0.05)):
-        z.box(q[0], -0.14, q[1], q[2], -0.01, q[3], "gold")
-    for u in (4.275, 11.525):
+    for u in (3.70, 12.5):
         z.rod((u, -0.2, 4.2), (u, -0.2, 7.3), 0.02, "bronze", 10)
         z.rod((u, -0.2, 4.7), (u, 0, 4.7), 0.02, "bronze", 10)
         for h in (6.15, 6.85):
             ball(z, u, -0.2, h, 0.16, "opal")
         lamp(sc, "POINT", (LONG - 0.5, -u, 6.5), 5, (1, 0.82, 0.62), 0.12)
-    z.at()
-    sheet(sc, "Dining picture", [(LONG - 0.1, -a, lo), (LONG - 0.1, -c, lo), (LONG - 0.1, -c, hi), (LONG - 0.1, -a, hi)], picture_material("Dining picture", f"{MADE}/art_b.png", 0.75))
-    lamp(sc, "SPOT", (LONG - 2.6, -7.9, HC - 0.03), 45, (1, 0.87, 0.72), 0.05, aim=(0.55, 0, -0.85), spot=60, blend=0.9)
+    crockery(z, sc, e, 4.35, 11.75)
     # flush veneer doors: bedroom, master bedroom at the end of the passage, children's room
     def leaf(at, a, b):
         z.at(*at)
@@ -833,6 +864,11 @@ def rest_of_room(z, sc):
         z.box(a, -0.09, 0.03, b, 0, 7.02, "ven")
         z.box(a - 0.012, -0.055, 0, a, 0, 7.03, "groove")
         z.box(b, -0.055, 0, b + 0.012, 0, 7.03, "groove")
+        for x in (a + 0.75, b - 0.30):
+            z.box(x - 0.012, -0.096, 0.03, x + 0.012, -0.08, 7.02, "gold")
+        for i in range(9):
+            x = a + 0.85 + (b - a - 1.25) * (i + 0.5) / 9
+            z.rod((x, -0.085, 0.05), (x, -0.085, 7.0), (b - a - 1.25) / 19, "ven", 10)
         z.rod((a + 0.3, -0.2, 3.1), (a + 0.3, -0.2, 3.7), 0.03, "bronze", 12)
     leaf(e, 13.35, 16.25)
     leaf((-5.6, 0, 0, "E"), -16.9, -13.9)
@@ -866,6 +902,91 @@ def rest_of_room(z, sc):
     dining_chair(z, 19.1, -12.75, math.pi / 2)
     dining_chair(z, 19.1, -5.15, -math.pi / 2)
     z.at()
+
+
+def crockery(z, sc, frame, u0, u1, top=9.35):
+    """Crockery unit: four drawers and shutters below, stone-look counter with a bronze mirror behind, four arched glass doors above with lit shelves."""
+    z.at(*frame)
+    g = np.random.default_rng(8)
+    low, up, D, d = 3.0, 4.45, 1.5, 1.12
+    front = "lamc" if BROWN else "lam"
+    z.box(u0 + 0.08, -D + 0.15, 0, u1 - 0.08, 0, 0.3, "groove")
+    z.box(u0, -D + 0.05, 0.3, u1, 0, low - 0.1, "ven")
+    z.soft(u0 - 0.04, -D - 0.03, low - 0.1, u1 + 0.04, 0, low, "calacatta", 0.02, 2)
+    z.box(u0 + 0.05, -0.03, low, u1 - 0.05, 0, up, "shine")
+    z.box(u0 + 0.1, -0.28, up - 0.02, u1 - 0.1, -0.22, up - 0.005, "halo")
+    n = 4
+    w = (u1 - u0) / n
+    for i in range(n):
+        a, b = u0 + i * w + 0.02, u0 + (i + 1) * w - 0.02
+        z.soft(a, -D, 2.28, b, -D + 0.07, 2.84, front, 0.012, 2)
+        z.soft(a, -D, 0.36, b, -D + 0.07, 2.24, front, 0.012, 2)
+        z.box(a, -D - 0.012, 2.245, b, -D + 0.05, 2.275, "gold")
+        x = b - 0.14 if i % 2 == 0 else a + 0.14
+        z.rod((x, -D - 0.09, 1.35), (x, -D - 0.09, 2.05), 0.022, "gold", 10)
+    # carcass above
+    z.box(u0, -0.05, up, u1, 0, top, "ven")
+    z.box(u0, -d, up, u1, 0, up + 0.08, "ven")
+    z.box(u0 - 0.03, -d - 0.03, top - 0.10, u1 + 0.03, 0, top + 0.05, "ven")
+    z.box(u0 - 0.035, -d - 0.036, top - 0.07, u1 + 0.035, -d, top - 0.045, "gold")
+    for i in range(n + 1):
+        x = min(max(u0 + i * w, u0 + 0.04), u1 - 0.04)
+        z.box(x - 0.04, -d, up, x + 0.04, 0, top, "ven")
+    for i in range(n):                                                                               # arched door: walnut leaf, brass edge, clear glass
+        a, b = u0 + i * w + 0.05, u0 + (i + 1) * w - 0.05
+        c, r, lo = (a + b) / 2, (b - a) / 2 - 0.17, up + 0.24
+        sp = top - 0.30 - r
+        arc = [(c + r * math.cos(t), sp + r * math.sin(t)) for t in np.linspace(math.pi, 0, 33)]
+        z.add([(x, -d - 0.05, h) for p, q in zip(arc, arc[1:]) for x, h in (p, q, (q[0], top - 0.1), (p[0], top - 0.1))], [tuple(range(4 * k, 4 * k + 4)) for k in range(32)], "ven")
+        for q in ((a, up + 0.02, c - r, top - 0.1), (c + r, up + 0.02, b, top - 0.1), (c - r, up + 0.02, c + r, lo)):
+            z.box(q[0], -d - 0.05, q[1], q[2], -d, q[3], "ven")
+        ring = [(c - r, lo)] + arc + [(c + r, lo), (c - r, lo)]
+        inner = [(c + (x - c) * 0.955, lo + 0.035 if h <= lo else h if h < sp else sp + (h - sp) * 0.955) for x, h in ring]
+        m = len(ring)
+        z.add([(x, -d - 0.06, h) for q in (ring, inner) for x, h in q], [(k, k + 1, m + k + 1, m + k) for k in range(m - 1)], "gold")
+        z.add([(x, -d - 0.03, h) for x, h in ring[:-1]], [tuple(range(m - 1))], "clear")
+        x = b - 0.09 if i % 2 == 0 else a + 0.09
+        z.rod((x, -d - 0.13, up + 1.1), (x, -d - 0.13, up + 1.8), 0.02, "gold", 10)
+        for k, h in enumerate((up + 0.08, up + 1.30, up + 2.50, up + 3.55)):                          # shelves and china
+            if k:
+                z.box(a, -d + 0.08, h - 0.05, b, -0.05, h, "ven")
+                z.box(a, -d + 0.07, h - 0.05, b, -d + 0.08, h, "gold")
+            z.box(a + 0.05, -0.14, h + (1.06 if k < 2 else 0.9 if k == 2 else 0.95), b - 0.05, -0.09, h + (1.08 if k < 2 else 0.92 if k == 2 else 0.97), "halo")
+            if k == 3:
+                china(z, c, -0.55, h, 3, g)
+            else:
+                kind = (i + 2 * k) % 4
+                for j, x in enumerate((c - 0.42, c + 0.02, c + 0.45)):
+                    china(z, x, -0.55 + 0.05 * (j % 2), h, kind if j != 1 else (kind + 1) % 4, g)
+    # on the counter
+    for x, k in ((u0 + 0.8, 3), (u0 + 1.35, 3)):
+        china(z, x, -0.7, low, k, g, 1.35 if x < u0 + 1 else 1.0)
+    z.turned(u1 - 1.3, -0.72, [(0.001, low), (0.55, low), (0.57, low + 0.04), (0.55, low + 0.05), (0.001, low + 0.03)], "gold", 44, caps=False)
+    for x, y in ((u1 - 1.5, -0.62), (u1 - 1.05, -0.62), (u1 - 1.28, -0.95)):
+        china(z, x, y, low + 0.05, 1, g)
+    z.at()
+    for u in ((3 * u0 + u1) / 4, (u0 + 3 * u1) / 4):
+        lamp(sc, "SPOT", (LONG - 3.0, -u, HC - 0.03), 34, (1, 0.87, 0.72), 0.05, aim=(0.62, 0, -0.85), spot=60, blend=0.9)
+
+
+def china(b, x, y, z, kind, g, s=1.0):
+    """Plates on edge, a cup or glass, a stack of bowls, or a brass-necked pot."""
+    if kind == 0:
+        n = 36
+        for r, d, key in ((0.33, 0.0, "ceramic"), (0.30, -0.008, "gold"), (0.285, -0.012, "ceramic")):
+            t = 0.22
+            b.add([(x + r * math.cos(2 * math.pi * i / n), y + 0.2 + d + (r * math.sin(2 * math.pi * i / n)) * t, z + 0.34 + r * math.sin(2 * math.pi * i / n)) for i in range(n)], [tuple(range(n))], key)
+        b.box(x - 0.12, y + 0.02, z, x + 0.12, y + 0.3, z + 0.03, "gold")
+    elif kind == 1:
+        b.turned(x, y, [(0.11, z), (0.11, z + 0.012), (0.015, z + 0.03), (0.015, z + 0.24), (0.09, z + 0.32), (0.12, z + 0.45), (0.10, z + 0.60), (0.095, z + 0.60), (0.112, z + 0.45), (0.001, z + 0.29)], "ceramic" if g.random() < 0.35 else "clear", 26, caps=False)
+        b.turned(x, y, [(0.101, z + 0.585), (0.101, z + 0.602), (0.094, z + 0.602)], "gold", 26, caps=False)
+    elif kind == 2:
+        for k in range(4):
+            h = z + 0.085 * k
+            b.turned(x, y, [(0.10, h), (0.12, h + 0.02), (0.23, h + 0.13), (0.245, h + 0.17), (0.235, h + 0.17), (0.11, h + 0.04), (0.001, h + 0.035)], "lam" if k == 3 else "ceramic", 32, caps=False)
+    else:
+        b.turned(x, y, [(0.001, z), (0.13 * s, z), (0.24 * s, z + 0.14 * s), (0.26 * s, z + 0.28 * s), (0.18 * s, z + 0.44 * s), (0.09 * s, z + 0.52 * s), (0.08 * s, z + 0.66 * s), (0.11 * s, z + 0.70 * s), (0.001, z + 0.70 * s)], "ceramic" if g.random() < 0.6 else "bronze", 34, caps=False)
+        b.turned(x, y, [(0.092 * s, z + 0.52 * s), (0.10 * s, z + 0.535 * s), (0.092 * s, z + 0.55 * s)], "gold", 34, caps=False)
 
 
 def pooja(z, sc):
@@ -999,7 +1120,7 @@ if __name__ == "__main__":
     maps()
     sc = start("Living area", LOOKS)
     add_bevels()
-    for k, c in (("ven", (0.60, 0.63, 0.66) if BROWN else (1.15, 1.5, 1.6)), ("throw", (1.0, 0.88, 0.75)), ("sofa", SOFA), ("boucle", (0.80, 0.75, 0.68)), ("v_gold", (0.62, 0.56, 0.50))):
+    for k, c in (("ven", (1.10, 1.02, 0.74) if BROWN else (1.15, 1.5, 1.6)), ("throw", (1.0, 0.88, 0.75)), ("sofa", SOFA), ("boucle", (0.80, 0.75, 0.68)), ("v_gold", (0.62, 0.56, 0.50))):
         tint(k, c)
     bubbles()
     z, soft = Zone("Room"), Zone("Furniture")
@@ -1019,10 +1140,10 @@ if __name__ == "__main__":
     if "--tv" in sys.argv:                                                                            # evening scene the other way: soft light from the sofa side
         lamp(sc, "AREA", (9, -9.0, 8.2), 95, (1, 0.90, 0.78), 9, 1.2, (0, -1, -0.12))
     if corner:
-        lamp(sc, "AREA", (13.5, -10.2, 9.3), 140, (1, 0.90, 0.79), 15, 6.5, (0, 0, -1))
+        lamp(sc, "AREA", (13.5, -10.2, 9.3), 80, (1, 0.89, 0.79), 15, 6.5, (0, 0, -1))
     # the photo's side of the room, a few steps closer, with the phone held level
     view = "garden" if "--garden" in sys.argv else "tv" if "--tv" in sys.argv else "room"
-    eye, look = {1: ((0.45, -3.0, 6.1), (17.5, -11.6)), 2: ((26.3, -4.9, 6.0), (8.0, -13.2)), 3: ((26.3, -18.9, 6.0), (8.5, -4.6)), 4: ((0.6, -17.5, 6.0), (16.4, -3.9))}.get(corner, ((0, 0, 0), (0, 1)))
+    eye, look = {1: ((0.45, -3.0, 6.1), (17.5, -11.6)), 2: ((24.7, -4.3, 6.0), (7.6, -13.2)), 3: ((26.3, -18.9, 6.0), (8.5, -4.6)), 4: ((0.6, -17.5, 6.0), (16.4, -3.9)), 5: ((14.6, -11.6, 5.5), (0.0, -6.3))}.get(corner, ((0, 0, 0), (0, 1)))
     a = math.radians(dict(room=13, garden=-16, tv=180)[view]) if not corner else math.atan2(-(look[0] - eye[0]), look[1] - eye[1])
     rot = ((math.cos(a), math.sin(a), 0), (0, 0, -1), (-math.sin(a), math.cos(a), 0))
     VIEWS = dict(room=((13.2, -19.3, 5.1), rot, 800), garden=((13.9, -16.6, 5.2), rot, 900), tv=((8.6, -0.7, 5.2), rot, 1010))

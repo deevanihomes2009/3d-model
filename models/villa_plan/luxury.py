@@ -826,8 +826,9 @@ def first(Z):
     for i, (x, y) in enumerate(((1.7, 39.2), (2.8, 40.3), (1.6, 41.4), (2.8, 42.5), (1.7, 43.6), (2.8, 44.7))):
         place(z, 1, "plant.floor-02" if i % 2 else "plant.floor-tall", x, y, 0.1, i * 67, 1.0)
     pooja(z)
-    tray_ceiling(z, 1, (.75, 24.5, 20.375, 38.2), 2.3, 0.7)
-    tray_ceiling(z, 1, (.75, 38.2, 20.375, 51.5), 2.3, 0.7)
+    tray_ceiling(z, 1, (.75, 24.5, 20.375, 37.125), 2.3, 0.7)
+    tray_ceiling(z, 1, (3.75, 37.125, 20.375, 51.5), 2.3, 0.7)
+    flat_ceiling(z, 1, (.75, 44.75, 3.75, 51.5), [(2.2, 48.5)], 0.7)                  # nothing over the planters: the slab is cut out there (3'-0" x 7'-7 1/2")
     for r, zz in ((1.9, 8.2), (1.35, 8.9), (0.8, 9.6)):
         ring_light(z.top, 7, 31.1, zz, r)
     for a in range(3):
@@ -1196,7 +1197,7 @@ def shell(Z, fl):
             z.remap = {}
     t = o.top.at()
     roofed = [r["rect"] for r in rooms if r["name"] not in ("Kids balcony", "Front balcony", "Rear balcony", "Shaft", "Lift", "Front garden strip", "Parking")] + ([(.75, 0, 20.375, 65.25)] if fl == 0 else [])
-    bp.plate(t, roofed, [(28.375, 40.5, 33.625, 45.75)] + ([(24.625, 27.25, 33.625, 36.25), (27.375, 36.25, 33.625, 39.75), (21.125, 27.25, 24.625, 34.42)] if fl == 0 else []), H[fl] - 0.02, H[fl], None, "ceil")
+    bp.plate(t, roofed, [(28.375, 40.5, 33.625, 45.75)] + ([(24.625, 27.25, 33.625, 36.25), (27.375, 36.25, 33.625, 39.75), (21.125, 27.25, 24.625, 34.42)] if fl == 0 else [(0.75, 37.125, 3.75, 44.75)]), H[fl] - 0.02, H[fl], None, "ceil")
 
 
 def load_model(name):

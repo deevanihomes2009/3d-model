@@ -2,7 +2,7 @@
 from bpy_extras.object_utils import world_to_camera_view as project
 from mathutils import Vector
 
-FT = 0.3048
+FT, CUTZ = 0.3048, 7.0                     # height at which the walls are cut in the picture
 # Room names go on clear floor; tags sit on the furniture. (x, y in feet on the plan; z = height)
 NAMES = [[("Parking", 9.5, 33), ("Drawing room", 24.1, 3.4), ("Bedroom", 25.2, 17.6), ("Toilet", 25.7, 25.4), ("Staircase hall", 25.6, 33.6),
           ("Lift", 31, 43.2), ("Store", 23.6, 49.4), ("Toilet", 29, 51), ("Bedroom", 29, 56.4), ("Pantry", 30.3, 67.9), ("Shaft", 31.75, 21.4)],
@@ -28,6 +28,10 @@ TAGS = [[("Main gate", 6.9, -8, 2), ("Small gate", 18.2, -8, 2), ("2-seat sofa",
          ("Oven", 32.6, 53, 7), ("Fridge", 32.5, 50.2, 6.2), ("Pantry unit", 32.6, 47.7, 7), ("Washing machine", 1.7, 68.9, 3)]]
 
 
+# Opening in the slab above, dashed as on the plan. (floor, name, x0, y0, x1, y1, height drawn at)
+CUTS = [(1, "Cut-out above, 3'-0\" × 7'-7½\"", 0.75, 37.125, 3.75, 44.75, CUTZ)]
+
+
 def marks(scene, side, lift, tags=None):
     """Screen positions (0..1, from the top left) for the scene's camera."""
     def spot(fl, x, y, z=0.0, base=None):
@@ -35,4 +39,5 @@ def marks(scene, side, lift, tags=None):
         return [p.x, 1 - p.y]
     return dict(rooms=[dict(name=n, size=SIZE[f][i], at=spot(f, x, y)) for f in (0, 1) for i, (n, x, y) in enumerate(NAMES[f])],
                 tags=[dict(name=n, at=spot(f, x, y, z)) for f in (0, 1) for n, x, y, z in (tags or TAGS)[f]],
+                cuts=[dict(name=n, line=[spot(f, x, y, z) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]) for f, n, x0, y0, x1, y1, z in CUTS],
                 titles=[dict(name=n, at=spot(f, 17.2, -14, 0, 0)) for f, n in enumerate(("Ground floor", "First floor"))])

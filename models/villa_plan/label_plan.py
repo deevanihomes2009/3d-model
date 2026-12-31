@@ -28,6 +28,18 @@ def pill(cx, cy, lines, ink, paper, pad):
     boxes.append((lines[0][0], x0, y0, x1, y1))
 
 
+for c in marks.get("cuts", ()):                                                     # dashed outline of an opening in the slab above
+    pts = [(x * W, y * H) for x, y in c["line"]]
+    for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
+        n = max(1, round(((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5 / (20 * k)))
+        for ink, w in (((255, 255, 255, 235), 9), ((196, 30, 40, 255), 5)):
+            for i in range(n):
+                t0, t1 = i / n, (i + 0.62) / n
+                d.line((ax + (bx - ax) * t0, ay + (by - ay) * t0, ax + (bx - ax) * t1, ay + (by - ay) * t1), fill=ink, width=max(1, round(w * k)))
+    name, size = c["name"].split(", ")
+    x, y = min(p[0] for p in pts), sum(p[1] for p in pts) / 4                         # beside it, in the gap between the floors
+    pill(x - 190 * k, y, [(name, font("Bold", 28)), (size, font("SemiBold", 24))], (255, 255, 255, 255), (150, 24, 32, 240), 12 * k)
+    d.line((x - 72 * k, y, x - 4 * k, y), fill=(150, 24, 32, 255), width=round(4 * k))
 for t in marks["tags"]:
     pill(t["at"][0] * W, t["at"][1] * H, [(t["name"], font("Medium", 23))], (255, 255, 255, 255), (28, 30, 34, 190), 8 * k)
 for r in marks["rooms"]:

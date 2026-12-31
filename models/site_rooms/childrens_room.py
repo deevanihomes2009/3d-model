@@ -1,6 +1,6 @@
 """Children's room for two, first floor, finished over the site photos.
 python childrens_room.py OUT.png WIDTH SAMPLES [--view 1|2|3|4|5] [--doors 1|2|3] [--open] [--crop L B R T] [--save FILE.blend]
-Colours: ink blue, walnut, warm greige. --doors: 1 blue doors with a fluted walnut pair, 2 cream with fluted blue arches, 3 framed walnut with a blue niche and band.
+Colours: ink blue, walnut, warm greige. --doors: 1 blue doors with a fluted walnut pair, 2 white with fluted blue arches, 3 framed walnut with a blue niche and band.
 --open: the end shelf as a panel with three open shelves; without it, the full-height shelf drawn on the site photo.
 View 1: from the entry door (the marked photo); 2: just inside, towards the balcony; 3: from the balcony, towards the wardrobe; 4: the study wall straight on; 5: the wardrobe.
 Feet: x along the study wall from the balcony, y = 0 on its face (the room is at y < 0), z up. Sizes and cameras were solved from the photos.
@@ -35,7 +35,7 @@ BLUE, RUST, SAND, INK, PAPER = (58, 76, 106), (160, 90, 62), (214, 190, 158), (3
 
 LOOKS = {
     "oak": ((1, 1, 1), 0.46, 0, "walnut", 1.25, "walnut_n", dict(coat=0.05)),                      # walnut for all the joinery
-    "kblue": ((0.060, 0.084, 0.132), 0.50), "cream": ((0.60, 0.535, 0.445), 0.45), "bronze": ((0.42, 0.28, 0.15), 0.42, 1), "ball": ((0.26, 0.085, 0.030), 0.7),
+    "wwhite": ((0.80, 0.775, 0.73), 0.42), "kblue": ((0.060, 0.084, 0.132), 0.50), "cream": ((0.60, 0.535, 0.445), 0.45), "bronze": ((0.40, 0.26, 0.135), 0.45, 0.55), "ball": ((0.26, 0.085, 0.030), 0.7),
     "fabb": ((0.050, 0.078, 0.135), 0.90, 0, None, 1, "linen_n", dict(sheen=0.2)), "fabc": ((0.215, 0.080, 0.042), 0.90, 0, None, 1, "linen_n", dict(sheen=0.2)),
     "throw": ((0.120, 0.062, 0.040), 0.95, 0, None, 1, "linen_n", dict(sheen=0.35)), "boucle": ((1, 1, 1), 0.95, 0, "boucle_ivory", 0.2, "boucle_n", dict(sheen=0.35)),
     "shade": ((1.0, 0.74, 0.46), 1, 0, None, 1, None, dict(glow=2.6)),
@@ -270,7 +270,7 @@ def skateboard(z, x, h, wall):
             z.rod((x + u, wall, c - 0.22), (x + u, wall - 0.20, c - 0.22), 0.02, "black", 8)
 
 
-def study(z):
+def study(z, view):
     z.at()
     back = -0.02
     # low cabinets hung under the picture: blue fronts, walnut top
@@ -309,7 +309,7 @@ def study(z):
         z.turned(side * 0.85, -0.1, [(0.13, 1.34), (0.13, 1.56), (0.001, 1.56)], "black", 24, caps=False)
         z.turned(side * 0.85, -0.1, [(0.001, 1.345), (0.115, 1.345)], "spot", 20, caps=False)
         z.at()
-        ring_chair(z, m, -2.95 if side < 0 else -3.05)
+        ring_chair(z, m, -2.25 if view == 5 else -2.95 if side < 0 else -3.05)                       # pushed in when the wardrobe is the subject
     # pencil cup and notebook
     z.at(LEFT[0] + 0.45, -0.7, DESK + 0.47)
     z.turned(0, 0, [(0.13, 0), (0.14, 0.38), (0.12, 0.38), (0.11, 0.05)], "ceramic", 24, caps=False)
@@ -473,7 +473,7 @@ def wardrobe(z):
     n, y0, y1 = 6, -OUT - 0.02, WY
     s = (y0 - y1) / n
     niche = 1 if DOORS == 3 else None
-    skin = "cream" if DOORS == 2 else "oak"
+    skin = "wwhite" if DOORS == 2 else "oak"
     for i in range(n):
         if i != niche:
             z.box(WX + 0.08, y1 + i * s, 0.28, BACK, y1 + (i + 1) * s, top, "stone")
@@ -509,15 +509,15 @@ def wardrobe(z):
         for p in range(3):
             a, b = y1 + 2 * p * s + 0.010, y1 + 2 * (p + 1) * s - 0.010
             c = (a + b) / 2
-            door(2 * p, loft, top, "cream")
-            door(2 * p + 1, loft, top, "cream")
+            door(2 * p, loft, top, "wwhite")
+            door(2 * p + 1, loft, top, "wwhite")
             spring, hi = crown - R, loft - 0.012
-            z.box(WX, a, lo, WX + 0.07, c - R, hi, "cream")
-            z.box(WX, c + R, lo, WX + 0.07, b, hi, "cream")
+            z.box(WX, a, lo, WX + 0.07, c - R, hi, "wwhite")
+            z.box(WX, c + R, lo, WX + 0.07, b, hi, "wwhite")
             t = np.linspace(math.pi, 0, 49)
             pts = [(c + R * math.cos(q), spring + R * math.sin(q)) for q in t]
             for (u0, h0), (u1, h1) in zip(pts, pts[1:]):
-                z.add([(x, u, h) for x in (WX, WX + 0.07) for u, h in ((u0, h0), (u1, h1), (u1, hi), (u0, hi))], [(0, 3, 2, 1), (0, 1, 5, 4)], "cream")
+                z.add([(x, u, h) for x in (WX, WX + 0.07) for u, h in ((u0, h0), (u1, h1), (u1, hi), (u0, hi))], [(0, 3, 2, 1), (0, 1, 5, 4)], "wwhite")
             m = 16
             w = 2 * R / m
             for k in range(m):                                                                      # reeded blue in the arch
@@ -614,7 +614,7 @@ if __name__ == "__main__":
     z.remap = {"gold": "black", "veneer": "oak", "calacatta": "white"}
     shell(z, view)
     curtains(z, view)
-    study(z)
+    study(z, view)
     sleeping(z)
     wardrobe(z)
     fan(z)

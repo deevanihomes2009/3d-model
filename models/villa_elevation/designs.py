@@ -1,6 +1,6 @@
 """Six finished designs for the front, all on the building exactly as it stands.
 
-python designs.py N OUT.png WIDTH SAMPLES [--view right|front|left|gate|terrace|site1..site5] [--no-tree] [--day] [--travertine] [--rock] [--solid] [--tower mix|wood|grey] [--elevation] [--crop L B R T] [--save FILE.blend]
+python designs.py N OUT.png WIDTH SAMPLES [--view right|front|left|gate|terrace|site1..site5] [--no-tree] [--day] [--travertine] [--rock] [--tile nord|nis|nexa|code|tide|ovalis|rigna|none] [--solid] [--tower mix|wood|grey] [--elevation] [--crop L B R T] [--save FILE.blend]
 1 Stone and garden, 2 Teak and charcoal, 3 Concrete and terracotta, 4 Travertine and walnut, 5 Evening charcoal (--day shows it by daylight, --travertine puts
 travertine in place of split stone on its first-floor balcony wall),
 6 the same evening front in five materials, with a forward stone wall (--rock: carved ivory rock), jaali terrace,
@@ -127,6 +127,21 @@ def common_materials():
     texture("blackgranite", "Black granite, polished", (0.0045, 0.0045, 0.005), (0.036, 0.036, 0.038), "granite_c.png", 0.40, 0.10, vary=0.10)
     texture("clay", "Flexible clay panel", (0.034, 0.035, 0.037), (0.086, 0.088, 0.091), "sandstone_c.png", 1.1, 0.95, bump=0.002, height="sandstone_c.png", vary=0.02)
     texture("clay_up", "Flexible clay panel, second floor", (0.080, 0.082, 0.085), (0.182, 0.186, 0.190), "sandstone_c.png", 1.1, 0.95, bump=0.002, height="sandstone_c.png", vary=0.02)
+    for key, dark, light_c in (("rigna0", (0.135, 0.130, 0.122), (0.205, 0.198, 0.186)), ("rigna1", (0.180, 0.172, 0.160), (0.265, 0.255, 0.236)),    # tones measured on the catalogue pages
+                               ("rigna2", (0.225, 0.220, 0.210), (0.330, 0.322, 0.302)), ("rigna3", (0.290, 0.282, 0.262), (0.420, 0.410, 0.382)),
+                               ("ovalis", (0.043, 0.045, 0.048), (0.080, 0.083, 0.088)), ("ovalis_up", (0.079, 0.082, 0.087), (0.146, 0.151, 0.160))):
+        texture(key, "Somany grey tile " + key, dark, light_c, "stone_c.png", 1.3, 0.80, bump=0.0008, height="sandstone_c.png", vary=0.05 if key[-1] in "0123" else 0.0)
+    texture("conkraft", "Conkraft concrete, charcoal grey", *(((0.051, 0.060, 0.072), (0.073, 0.086, 0.103)) if DUSK else ((0.058, 0.060, 0.063), (0.083, 0.086, 0.090))), "stone_c.png", 0.9, 0.85, bump=0.0003, height="sandstone_c.png", vary=0.04)
+    texture("conkraft_up", "Conkraft concrete, second floor", *(((0.086, 0.098, 0.112), (0.123, 0.140, 0.160)) if DUSK else ((0.093, 0.096, 0.101), (0.132, 0.137, 0.144))), "stone_c.png", 0.9, 0.85, bump=0.0003, height="sandstone_c.png", vary=0.04)
+    texture("conkraft_black", "Conkraft concrete, black", (0.0095, 0.0105, 0.0120), (0.0145, 0.0160, 0.0180), "stone_c.png", 0.9, 0.70, bump=0.0003, height="sandstone_c.png", vary=0.04)
+    texture("conkraft_black_up", "Conkraft concrete, black, second floor", (0.0160, 0.0172, 0.0190), (0.0240, 0.0258, 0.0285), "stone_c.png", 0.9, 0.70, bump=0.0003, height="sandstone_c.png", vary=0.04)
+    for k in ("conkraft_black", "conkraft_black_up"):         # sealed matt: without this the grazing light turns the black brown
+        next(n for n in M[k].node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Specular IOR Level"].default_value = 0.12
+    glow = Mat("Pocket light", (1.0, 0.66, 0.34), 0.5)
+    glow.bsdf.inputs["Emission Color"].default_value = (1.0, 0.66, 0.34, 1)
+    glow.bsdf.inputs["Emission Strength"].default_value = 95.0 if DUSK else 12.0
+    M["pocket"] = glow.mat
+    M["grout"] = Mat("Dark grey grout", (0.075, 0.074, 0.072), 0.9).mat
     texture("greymetal", "Grey powder-coated metal", (0.165, 0.168, 0.172), (0.200, 0.203, 0.207), "plaster_c.png", 1.5, 0.45, 0.25, vary=0.04)
     M["bronze"] = Mat("Dark bronze metal", (0.105, 0.058, 0.030), 0.45, 0.6).mat
     texture("pebble", "Black river pebbles", (0.016, 0.016, 0.017), (0.055, 0.054, 0.054), "stone_c.png", 0.5, 0.42, vary=0.35)
@@ -178,11 +193,130 @@ def pieces(u0, u1, z0, z1, holes):
 
 
 UP = "clay" if "--elevation" in ARG else "clay_up"            # both grey walls take one shade code; perspective views lift the shaded upper one
+TILE = {"none": ""}.get(*[ARG[ARG.index("--tile") + 1]] * 2) if "--tile" in ARG else "nord" if N == 6 else ""      # none: the earlier combed grey ribs
+LIT = TILE in ("nord", "nis", "nexa")                         # Conkraft tiles with their own small lights
+CONKRAFT = LIT or TILE in ("code", "tide")
+SHADE = "conkraft_black" if TILE == "nis" else "conkraft"     # Neu & Nis in black, the others in charcoal grey
+GREY, GREY_UP = ((("lit", SHADE, TILE), ("lit", SHADE + ("" if "--elevation" in ARG else "_up"), TILE)) if CONKRAFT else (("tile", TILE), ("tile", TILE if TILE == "rigna" or "--elevation" in ARG else TILE + "_up"))) if TILE else (("clay", "clay", 0.60), ("clay", UP, 0.60))
 AREAS = {}                                                    # (part, material) -> square metres of cladding, for the material key
 
 
 def measure(name, key, area):
     AREAS[name, key] = AREAS.get((name, key), 0) + area
+
+
+def raised_frame(f, u0, u1, z0, z1, key):
+    """One pressed oval of the Ovalis tile: up to a rounded rim, then down to a flat field."""
+    loops = []
+    for inset, d in ((0.0, 0.0085), (0.0045, 0.0122), (0.0068, 0.0122), (0.0115, 0.0098)):
+        a, b, c, e = u0 + inset, u1 - inset, z0 + inset, z1 - inset
+        if b - a < 0.003 or e - c < 0.003:
+            break
+        r = max(0.0012, min(0.013 - inset * 0.7, (b - a) / 2 - 0.0005, (e - c) / 2 - 0.0005))
+        loops.append([f.p.bm.verts.new((x + r * math.cos(t), f.at - d, z + r * math.sin(t))) for x, z, q in ((b - r, e - r, 0), (a + r, e - r, 1), (a + r, c + r, 2), (b - r, c + r, 3))
+                      for t in (math.pi / 2 * (q + n / 3) for n in range(4))])
+    slot, n = f.p.slot(key), 16
+    faces = [(lo[i], lo[(i + 1) % n], hi[(i + 1) % n], hi[i]) for lo, hi in zip(loops, loops[1:]) for i in range(n)] + [loops[-1]]
+    for q in faces:
+        f.p.bm.faces.new(q).material_index = slot
+
+
+def moulding(f, a, b, lo, hi, shape, key, smooth=False):
+    """An upright strip with the cross-section `shape`: (distance along the wall, depth) pairs from a to b."""
+    bm, slot = f.p.bm, f.p.slot(key)
+    pts = [(a, 0.003)] + shape + [(b, 0.003)]
+    v = [[bm.verts.new((u, f.at - d, z)) for u, d in pts] for z in (lo, hi)]
+    n = len(pts)
+    for i in range(n - 1):
+        q = bm.faces.new((v[0][i], v[0][i + 1], v[1][i + 1], v[1][i]))
+        q.material_index, q.smooth = slot, smooth and 0 < i < n - 2
+    bm.faces.new(v[0][::-1]).material_index = slot
+    bm.faces.new(v[1]).material_index = slot
+
+
+def lit_tiles(f, u0, u1, z0, z1, kind, key, holes):
+    """Conkraft Vivid tiles, 100 x 400 mm and 30 mm thick. nord: hollow ribbed Nord with a few rounded Nova that light the tile below;
+    nis: flat Neu beside framed Nis pockets, some lit from the head; nexa: 10 mm at the head growing to a 30 mm lip, some lit under the lip.
+    Betona panels, 300 x 900 mm, no light of their own: code: eight flat ribs; tide: five soft waves."""
+    H, J, n = 0.4, 0.0008, max(1, round((u1 - u0) / 0.1))
+    w, rng, nova = (u1 - u0) / n, random.Random(11), set()
+    for q in pieces(u0, u1, z0, z1, holes):
+        f.box(*q, 0.0, 0.004, "gap")
+
+    def free(a, b, c, d):
+        return c > z0 - 0.001 and d < z1 + 0.001 and not any(a < h[1] and b > h[0] and c < h[3] and d > h[2] for h in holes)
+
+    def nord(x):                                              # 0..1 across the tile: a hollow of nine steps with fine grooves between
+        k, r = min(8, int(x * 9)), (x * 9) % 1
+        return 0.0135 + 0.0165 * ((k - 4) / 4) ** 2 - (0.0035 if r < 0.22 and 0 < k else 0)
+
+    def section(a, b, lo, hi, fn, cuts):
+        us = [min(max(a + J + c * (b - a - 2 * J), lo), hi) for c in cuts]
+        out = []
+        for u, c in zip(us, cuts):
+            q = (u, fn(c))
+            if not out or q != out[-1]:
+                out.append(q)
+        return out
+    if kind in ("code", "tide"):
+        H, n = 0.9, max(1, round((u1 - u0) / 0.3))
+        w = (u1 - u0) / n
+        if kind == "code":
+            cuts, fn = sorted([0.0, 1.0] + [(k + e) / 8 for k in range(8) for e in (0.07, 0.15, 0.85, 0.93)]), lambda x: 0.0160 if 0.14 < x * 8 % 1 < 0.86 else 0.0085
+        else:
+            cuts, fn = [k / 60 for k in range(61)], lambda x: 0.0120 - 0.0065 * math.cos(2 * math.pi * 5 * x)
+        for r in range(math.ceil((z1 - z0) / H)):
+            for i in range(n):
+                a, b = u0 + i * w, u0 + (i + 1) * w
+                for ua, ub, lo, hi in pieces(a, b, max(z0, z1 - (r + 1) * H), z1 - r * H, holes):
+                    if ub - ua > 0.004 and hi - lo > 0.004:
+                        moulding(f, max(ua, a + J), min(ub, b - J), lo + J, hi - J, section(a, b, ua, ub, fn, cuts), key, kind == "tide")
+        return
+    ribs = sorted([0.0, 1.0] + [k / 9 + e for k in range(1, 9) for e in (-0.0005, 0.0005, 0.0240, 0.0250)])
+    for r in range(math.ceil((z1 - z0) / H)):
+        t, c = z1 - r * H, max(z0, z1 - (r + 1) * H)
+        for i in range(n):
+            a, b = u0 + i * w, u0 + (i + 1) * w
+            if kind == "nord":
+                near = {(i + x, r + y) for x in range(-3, 4) for y in (-1, 0)} | {(i - 1, r - 2), (i, r - 2), (i + 1, r - 2)}
+                if 0 < i < n - 1 and free(a, b, c - 0.25, t) and not near & nova and rng.random() < 0.18:
+                    nova.add((i, r))
+                    moulding(f, a + J, b - J, c + J, t - J, [(a + J + x / 10 * (w - 2 * J), 0.015 + 0.017 * (1 - (x / 5 - 1) ** 2)) for x in range(11)], key)
+                    f.box(a + 0.016, b - 0.016, c - 0.0045, c + J, 0.0165, 0.0265, "pocket")
+                    continue
+                for ua, ub, lo, hi in pieces(a, b, c, t, holes):
+                    if ub - ua > 0.004 and hi - lo > 0.004:
+                        shape = [(u, d) for u, d in section(a, b, ua, ub, nord, ribs)]
+                        moulding(f, max(ua, a + J), min(ub, b - J), lo + J, hi - J, shape, key)
+            elif kind == "nexa":
+                lip = c + 0.020
+                for ua, ub, lo, hi in pieces(a, b, c, t, holes):
+                    f.box(max(ua, a + J), min(ub, b - J), lo + J, hi - J, 0.003, 0.010, key)
+                if t - c > H - 0.01:
+                    for ua, ub, lo, hi in pieces(a, b, c, lip, holes):
+                        if hi - lo > 0.019:
+                            f.box(max(ua, a + J), min(ub, b - J), lo + J, hi, 0.009, 0.030, key)
+                    for e, s in ((a + J, 1), (b - J, -1)):    # the two cheeks, tapering to nothing at the head
+                        if free(min(e, e + s * 0.017), max(e, e + s * 0.017), c, t):
+                            bm, slot = f.p.bm, f.p.slot(key)
+                            p = [bm.verts.new((e + s * u, f.at - d, z)) for u, d, z in ((0, 0.0095, lip - 0.001), (0.017, 0.0095, lip - 0.001), (0.012, 0.030, lip - 0.001), (0, 0.030, lip - 0.001),
+                                                                                       (0, 0.0095, t - J), (0.0015, 0.0095, t - J), (0.001, 0.0105, t - J), (0, 0.0105, t - J))]
+                            for q in ((0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+                                bm.faces.new([p[k] for k in (q if s > 0 else q[::-1])]).material_index = slot
+                    if free(a, b, c - 0.25, t) and not {(i + x, r) for x in range(-6, 1)} & nova and rng.random() < 0.20:
+                        nova.add((i, r))
+                        f.box(a + 0.018, b - 0.018, c - 0.0045, c + J, 0.0125, 0.026, "pocket")
+            elif (i + r) % 2 or not free(a, b, c, t) or t - c < H - 0.01:
+                for ua, ub, lo, hi in pieces(a, b, c, t, holes):
+                    f.box(max(ua, a + J), min(ub, b - J), lo + J, hi - J, 0.003, 0.030, key)
+            else:
+                e, g = 0.018, 0.021                           # frame width, sides and ends
+                f.box(a + J, b - J, c + J, t - J, 0.003, 0.009, key)
+                for q in ((a + J, a + e, c + J, t - J), (b - e, b - J, c + J, t - J), (a + e, b - e, c + J, c + g), (a + e, b - e, t - g, t - J)):
+                    f.box(*q, 0.009, 0.030, key)
+                if r and not {(i - 2, r), (i - 1, r - 1), (i + 1, r - 1), (i - 4, r)} & nova and rng.random() < 0.26:
+                    nova.add((i, r))
+                    f.box(a + e + 0.004, b - e - 0.004, t - g - 0.005, t - g, 0.010, 0.024, "pocket")   # at the head: seen from the street
 
 
 def clad(f, u0, u1, z0, z1, style, holes=()):
@@ -240,6 +374,47 @@ def clad(f, u0, u1, z0, z1, style, holes=()):
                         f.box(*q, 0.006, rng.uniform(0.030, 0.062), key)
                 u += w
             z += h
+    elif kind == "lit":
+        lit_tiles(f, u0, u1, z0, z1, a[0], key, holes)
+    elif kind == "tile":                                      # Somany 600 x 1200 mm punch tiles laid level, relief as on the catalogue page
+        W, H, J = 1.2, 0.6, 0.0015
+        for q in pieces(u0, u1, z0, z1, holes):
+            f.box(*q, 0.0, 0.004, "grout")
+        rng = random.Random(7)
+        relief = []                                           # (u, u, z, z, depth, tone) of one tile; every tile has the same punch
+        if key == "rigna":                                    # split strips, each its own length, height, depth and tone
+            z = J
+            while z < H - J - 0.001:
+                h = rng.choice((0.013, 0.018, 0.024, 0.030, 0.036))
+                h = H - J - z if H - J - z - h < 0.012 else h
+                u = J
+                while u < W - J - 0.001:
+                    w = rng.choice((0.19, 0.24, 0.31, 0.42))
+                    w = W - J - u if W - J - u - w < 0.13 else w
+                    relief.append((u, u + w, z, z + h - 0.0006, rng.uniform(0.0095, 0.0165), "rigna%d" % rng.choices(range(4), (3, 4, 3, 1))[0]))
+                    u += w
+                z += h
+        else:                                                 # Ovalis: six rows of raised rounded frames of mixed width
+            relief = [(J, W - J, J, H - J, 0.0088, key)]
+            for k in range(6):
+                u = J + 0.002
+                while u < W - 0.012:
+                    w = rng.choice((0.030, 0.036, 0.044, 0.056, 0.072))
+                    w = W - J - 0.002 - u if W - J - 0.002 - u - w < 0.030 else w
+                    relief.append((u, u + w - 0.004, k * 0.1 + 0.005, k * 0.1 + 0.095, 0.0, key))
+                    u += w
+        for i in range(math.ceil((u1 - u0) / W)):
+            for k in range(math.ceil((z1 - z0) / H)):
+                a0, c0 = u0 + i * W, z0 + k * H
+                for ua, ub, za, zb, d, tone in relief:
+                    if k % 2 and key == "rigna":              # every second row turned end for end, so the strips do not repeat in columns
+                        ua, ub, za, zb = W - ub, W - ua, H - zb, H - za
+                    if a0 + ua < u1 and c0 + za < z1:
+                        for q in pieces(a0 + ua, min(u1, a0 + ub), c0 + za, min(z1, c0 + zb), holes):
+                            if d:
+                                f.box(*q, 0.003, d, tone)
+                            elif q[1] - q[0] > 0.016 and q[3] - q[2] > 0.016:
+                                raised_frame(f, *q, tone)
     elif kind == "clay":                                      # flexible clay sheets hung upright, combed into fine ribs
         n = max(1, round((u1 - u0) / a[0]))
         w = (u1 - u0) / n
@@ -340,7 +515,7 @@ def done(self, bevel=0.0):
 def end_wall(part, x0, x1, z0, z1, y, holes):
     """The tall wall where the roof railing ends: grey clay panels, teak fins, or grey round the door with teak beside it."""
     kind = ARG[ARG.index("--tower") + 1] if "--tower" in ARG else "mix"
-    f, wood, grey = Face(part, y), ("flute", "teak_v", 0.085, 0.048, 0.045), ("clay", UP, 0.60)
+    f, wood, grey = Face(part, y), ("flute", "teak_v", 0.085, 0.048, 0.045), GREY_UP
     if kind == "mix":
         m = holes[0][1] + 0.05
         clad(f, x0, m, z0, z1, grey, holes)
@@ -936,7 +1111,10 @@ class Evening(Design):
         block_core(front, self.side, self.side)
         if DUSK:                                              # wash down the teak and the balcony walls, from the slab edges
             light("Teak wash", "AREA", ((XB0 + XB1) / 2, -PB - 0.22, Z1B - 0.05), 26, (1.0, 0.72, 0.44), aim=((XB0 + XB1) / 2, -PB, Z2B), size=1.2)
-            light("Balcony wash", "AREA", (6.9, -0.35, Z2B - 0.10), 34, (1.0, 0.76, 0.50), aim=(6.9, 0.0, Z1T), size=3.0)
+            if CONKRAFT:                                      # one even line along the whole tiled wall
+                light("Balcony wash", "AREA", (8.2, -0.62, Z2B - 0.10), 20 if TILE == "nis" else 30, (1.0, 0.84, 0.66), aim=(8.2, -0.30, Z1T), shape="RECTANGLE", size=4.3, size_y=0.5)
+            else:
+                light("Balcony wash", "AREA", (6.9, -0.35, Z2B - 0.10), 34, (1.0, 0.76, 0.50), aim=(6.9, 0.0, Z1T), size=3.0)
             light("Terrace wash", "AREA", (6.7, -0.35, Z3B - 0.10), 20, (1.0, 0.76, 0.50), aim=(6.7, 0.0, Z2T), size=2.6)
 
 
@@ -959,24 +1137,24 @@ class Evening2(Evening):
         x0, x1, z0, z1, y = 6.18, 10.40, Z1B + 0.2, Z2B - 0.02, -0.25
         holes = [(6.58, 8.30, z0, 5.93), (8.51, 9.28, 5.05, 5.95)]
         for a, b, lo, hi in pieces(x0, x1, z0, z1, holes):
-            p.box((a, y, lo), (b, 0.0, hi), "clay")
-        clad(Face(p, y), x0, x1, z0, z1, ("rock", "rock", 0.016, 0.13) if "--rock" in ARG else ("clay", "clay", 0.60), holes)
+            p.box((a, y, lo), (b, 0.0, hi), SHADE if CONKRAFT else {"rigna": "rigna1"}.get(TILE, TILE or "clay"))
+        clad(Face(p, y), x0, x1, z0, z1, ("rock", "rock", 0.016, 0.13) if "--rock" in ARG else GREY, holes)
         for u0, u1, lo, hi in holes:                          # slim metal reveals
             for q in ((u0, u1, hi - 0.02, hi), (u0, u0 + 0.02, lo, hi), (u1 - 0.02, u1, lo, hi), (u0, u1, lo, lo + 0.02)):
                 p.box((q[0], y - 0.035, q[2]), (q[1], 0.0, q[3]), "black")
         p.box((x0 - 0.04, -0.16, z0), (x0, -0.12, z1), "black")
         p.box((x0 - 0.046, -0.152, z0 + 0.03), (x0 - 0.039, -0.128, z1 - 0.03), "strip")
         p.done(0.002)
-        for x in (6.38, 7.44, 8.40, 9.80):
-            light("Stone graze", "SPOT", (x, y - 0.24, Z2B - 0.05), 48 if DUSK else 8, (1.0, 0.84, 0.66), aim=(x, y, Z1T + 0.4), spot_size=1.5, spot_blend=1.0, shadow_soft_size=0.02)
+        for x in () if LIT else (6.38, 7.44, 8.40, 9.80):    # the lit tiles need no spotlights
+            light("Stone graze", "SPOT", (x, y - 0.24, Z2B - 0.05), (15 if TILE == "rigna" else 14 if CONKRAFT else 48) if DUSK else 8, (1.0, 0.92, 0.82) if TILE else (1.0, 0.84, 0.66), aim=(x, y, Z1T + 0.4), spot_size=1.5, spot_blend=1.0, shadow_soft_size=0.02)
         # One small focus light at the top of the grey on the second floor, so it reads as the grey of the first floor
         p, x, y, z = Part("End wall focus light"), 9.0, -0.17, 11.08
-        clad(Face(p, -0.2), 10.03, 10.36, Z2B + 0.2, 11.62, ("clay", UP, 0.60))       # the column beside it in the same grey
+        clad(Face(p, -0.2), 10.03, 10.36, Z2B + 0.2, 11.62, GREY_UP)       # the column beside it in the same grey
         p.box((x - 0.03, y, z + 0.05), (x + 0.03, -0.02, z + 0.09), "black")
         p.tube((x, y, z), (x, y, z + 0.15), 0.036, 0.036, "black", 24)
         p.tube((x, y, z - 0.004), (x, y, z + 0.001), 0.028, 0.028, "strip", 24)
         p.done()
-        light("End wall focus", "SPOT", (x, y - 0.03, z - 0.03), 75 if DUSK else 8, (1.0, 0.84, 0.66), aim=(x, 0.02, 9.4), spot_size=1.6, spot_blend=1.0, shadow_soft_size=0.02)
+        light("End wall focus", "SPOT", (x, y - 0.03, z - 0.03), (22 if TILE == "rigna" else 32 if CONKRAFT else 75) if DUSK else 8, (1.0, 0.92, 0.82) if TILE else (1.0, 0.84, 0.66), aim=(x, 0.02, 9.4), spot_size=1.6, spot_blend=1.0, shadow_soft_size=0.02)
 
     def partition(self):
         """Safety screen on the low compound wall: teak fins at both ends, a leaf-cut metal panel like the jaali between them."""

@@ -19,14 +19,14 @@ WEST = [
     ("Ramp and steps", None, "Flamed grey granite, black granite edging. Not in the catalogues. Ramp about 95 sq ft, treads about 45 sq ft.", (2.60, -0.22)),
 ]
 EAST = [
-    ("Second-floor end wall and column", "Heights AN-02 Pacific Grey", "Same code as the first-floor room wall. Flexi clay with fine vertical ribs. About 40 sq ft.", (8.98, 10.35)),
+    ("Second-floor end wall and column", "Asian Paints L703 Charcoal", "Exterior texture paint, vertical comb lines. Same as the first-floor room wall. About 40 sq ft.", (8.98, 10.35)),
     ("Wood strip", "Heights WL 1102 Classic Teak Wood", "Same as the centre panel. About 26 sq ft.", (9.62, 9.75)),
     ("Main walls", "Asian Paints 0302 Beige-N", "Exterior paint with fine panel grooves. About 490 sq ft, with the ground-floor bay.", (8.00, 8.95)),
     ("Railings", "Heights HS-802 Glamour Grey", "Existing railings kept, painted to match this shade.", (9.02, 7.93)),
-    ("First-floor room wall", "Heights AN-02 Pacific Grey", "Same code as the second-floor end wall. Flexi clay with fine vertical ribs. About 100 sq ft.", (9.85, 5.45)),
+    ("First-floor room wall", "Asian Paints L703 Charcoal", "Exterior texture paint, vertical comb lines. Same as the second-floor end wall. About 100 sq ft.", (9.85, 5.45)),
     ("Windows", None, "Black aluminium sliding frames with clear glass, in the existing openings.", (7.85, 4.75)),
     ("Hanging creepers", None, "On the jaali, balconies and compound wall. Planter boxes with a drain and drip line.", (9.55, 1.85)),
-    ("Compound wall", "Heights AN-03 Carbon Slate Grey", "Tile or texture finish in this shade, up to pillar height. About 72 sq ft.", (8.95, 0.75)),
+    ("Compound wall", "Heights AN-03 Carbon Slate Grey", "Matt outdoor tile in this shade, up to pillar height. About 72 sq ft.", (8.95, 0.75)),
 ]
 
 

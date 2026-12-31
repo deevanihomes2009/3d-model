@@ -1,7 +1,7 @@
 """Five finished designs for the front, all on the building exactly as it stands.
 
-python designs.py N OUT.png WIDTH SAMPLES [--view right|front|left|gate] [--no-tree] [--crop L B R T] [--save FILE.blend]
-1 Stone and garden, 2 Teak and charcoal, 3 Concrete and terracotta, 4 Travertine and walnut, 5 Evening charcoal.
+python designs.py N OUT.png WIDTH SAMPLES [--view right|front|left|gate] [--no-tree] [--day] [--crop L B R T] [--save FILE.blend]
+1 Stone and garden, 2 Teak and charcoal, 3 Concrete and terracotta, 4 Travertine and walnut, 5 Evening charcoal (--day shows it by daylight).
 
 Slabs, columns, openings, railings, ceiling light points, steps, ramp, compound wall and street tree come unchanged
 from build_villa.py; a design only puts materials, thin cladding, light lines and planting on them.
@@ -16,7 +16,8 @@ import bpy
 
 ARG = sys.argv[1:] if __name__ == "__main__" else ["1", "/tmp/x.png", "800", "8"]
 N = int(ARG[0])
-os.environ["VILLA_MOOD"] = "dusk" if N == 5 else "day"
+DUSK = N == 5 and "--day" not in ARG
+os.environ["VILLA_MOOD"] = "dusk" if DUSK else "day"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_villa as bv  # noqa: E402
@@ -111,7 +112,7 @@ def common_materials():
     texture("offwhite", "Texture paint - warm white", (0.66, 0.625, 0.56), (0.76, 0.725, 0.66), "plaster_c.png", 1.6, 0.85, bump=0.0015, vary=0.01)
     texture("creamstone", "Cream stone tile", (0.50, 0.455, 0.38), (0.66, 0.61, 0.53), "stone_c.png", 2.4, 0.55, bump=0.001, vary=0.05)
     texture("ashlar", "Split-face sandstone", (0.255, 0.20, 0.145), (0.60, 0.51, 0.40), "sandstone_c.png", 0.9, 0.9, bump=0.03, height="sandstone_h.png", vary=0.30)
-    texture("concrete", "Board-marked concrete", (0.235, 0.225, 0.205), (0.42, 0.405, 0.375), "stone_c.png", 2.2, 0.82, bump=0.002, height="plaster_c.png", vary=0.07)
+    texture("concrete", "Board-marked concrete", (0.275, 0.265, 0.25), (0.385, 0.372, 0.35), "stone_c.png", 2.2, 0.82, bump=0.002, height="plaster_c.png", vary=0.07)
     texture("micro", "Micro-concrete, trowelled", (0.27, 0.264, 0.252), (0.345, 0.337, 0.322), "stone_c.png", 1.9, 0.7, bump=0.001, height="plaster_c.png", vary=0.0)
     texture("teak_h", "Teak-finish slat", (0.185, 0.077, 0.030), (0.42, 0.205, 0.090), "dark_wood_c.png", 1.5, 0.5, bump=0.001, vary=0.13)
     texture("teak_v", "Teak-finish louvre", (0.185, 0.077, 0.030), (0.42, 0.205, 0.090), "dark_wood_c.png", 1.5, 0.5, bump=0.001, turn=True, vary=0.13)
@@ -122,7 +123,7 @@ def common_materials():
     texture("slate", "Natural cleft slate", (0.030, 0.029, 0.028), (0.105, 0.098, 0.090), "slate_c.png", 1.3, 0.7, bump=0.03, height="slate_h.png", vary=0.15)
     texture("terra", "Terracotta jaali", (0.36, 0.115, 0.055), (0.50, 0.18, 0.095), "plaster_c.png", 0.8, 0.85, bump=0.001, vary=0.12)
     texture("char", "Charcoal metal", (0.028, 0.027, 0.027), (0.036, 0.035, 0.034), "plaster_c.png", 1.5, 0.42, 0.35, vary=0.05)
-    texture("asphalt", "Road", (0.085, 0.083, 0.080), (0.205, 0.20, 0.192), "granite_c.png", 1.1, 0.9, bump=0.004, height="granite_h.png", vary=0.0)
+    texture("asphalt", "Road", (0.085, 0.083, 0.080), (0.205, 0.20, 0.192), "granite_c.png", 1.1, 0.42 if DUSK else 0.9, bump=0.004, height="granite_h.png", vary=0.0)
     texture("pave", "Flamed granite paving", (0.17, 0.165, 0.158), (0.33, 0.32, 0.305), "granite_c.png", 1.0, 0.75, bump=0.001, vary=0.12)
     ramp = next(n for n in M["neem"].node_tree.nodes if n.type == "VALTORGB").color_ramp.elements
     ramp[0].color, ramp[1].color = (0.055, 0.115, 0.024, 1), (0.23, 0.32, 0.08, 1)
@@ -508,7 +509,7 @@ def clouds(day):
         L(value, r.inputs[0])
         return r.outputs[0]
     blue = ramp(up, [(0.0, (0.66, 0.68, 0.70)), (0.10, (0.50, 0.61, 0.74)), (0.38, (0.20, 0.37, 0.62)), (1.0, (0.09, 0.21, 0.46))] if day else
-                [(0.0, (0.95, 0.50, 0.24)), (0.10, (0.66, 0.40, 0.31)), (0.30, (0.24, 0.24, 0.35)), (1.0, (0.05, 0.08, 0.17))])
+                [(0.0, (0.80, 0.46, 0.29)), (0.10, (0.52, 0.39, 0.38)), (0.30, (0.18, 0.24, 0.40)), (1.0, (0.045, 0.09, 0.21))])
     puff = ramp(lit, [(0.0, (0.46, 0.51, 0.59)), (0.55, (0.82, 0.83, 0.85)), (1.0, (1.0, 0.97, 0.92))] if day else
                 [(0.0, (0.11, 0.115, 0.16)), (0.5, (0.36, 0.24, 0.22)), (1.0, (0.95, 0.52, 0.28))])
     mix = nt.nodes.new("ShaderNodeMix")
@@ -655,12 +656,16 @@ class Evening(Design):
 
     def block(self):
         def front(p, y, z0, z1):
-            for a, b in ((XB0, XB0 + 0.10), (XB1 - 0.10, XB1)):
+            for a, b in ((XB0, XB0 + 0.09), (XB1 - 0.09, XB1)):
                 p.box((a, y - 0.09, z0), (b, y, z1), "char")
-            clad(Face(p, y), XB0 + 0.10, XB1 - 0.10, z0, z1, ("flute", "teak_v", 0.085, 0.048, 0.055))
-            for a in (XB0 + 0.105, XB1 - 0.125):
-                p.box((a, y - 0.03, z0 + 0.02), (a + 0.02, y - 0.012, z1 - 0.02), "strip")
+            clad(Face(p, y), XB0 + 0.15, XB1 - 0.15, z0, z1, ("flute", "teak_v", 0.085, 0.048, 0.045))
+            for a in (XB0 + 0.12, XB1 - 0.12):
+                light_line(p, a, y - 0.01, z0, z1)
         block_core(front, ("board", "concrete", 0.14, 0.137, 0.006), ("board", "concrete", 0.14, 0.137, 0.006))
+        if DUSK:                                              # wash down the teak and the balcony walls, from the slab edges
+            light("Teak wash", "AREA", ((XB0 + XB1) / 2, -PB - 0.22, Z1B - 0.05), 26, (1.0, 0.72, 0.44), aim=((XB0 + XB1) / 2, -PB, Z2B), size=1.2)
+            light("Balcony wash", "AREA", (6.9, -0.35, Z2B - 0.10), 34, (1.0, 0.76, 0.50), aim=(6.9, 0.0, Z1T), size=3.0)
+            light("Terrace wash", "AREA", (6.7, -0.35, Z3B - 0.10), 20, (1.0, 0.76, 0.50), aim=(6.7, 0.0, Z2T), size=2.6)
 
 
 VIEWS = {"right": ((11.4, -16.4, 1.15), (5.0, 0, 5.55), 31), "front": ((5.5, -18.2, 1.3), (5.24, 0, 5.35), 34.5),
@@ -697,7 +702,7 @@ def build():
     frame_trees()
     ground()
     bv.sky_and_sun()
-    clouds(N != 5)
+    clouds(not DUSK)
     bv.cameras()
     bv.DOWNLIGHTS.done()
 
@@ -731,6 +736,6 @@ if __name__ == "__main__":
         r.border_min_x, r.border_min_y, r.border_max_x, r.border_max_y = (float(v) for v in ARG[k + 1:k + 5])
     if "--save" in ARG:
         bpy.ops.wm.save_as_mainfile(filepath=ARG[ARG.index("--save") + 1], compress=True)
-    sc.view_settings.exposure = 0.25 if N != 5 else 0.6
+    sc.view_settings.exposure = 0.25 if not DUSK else 0.85
     r.image_settings.file_format, r.filepath = "PNG", os.path.abspath(out)
     bpy.ops.render.render(write_still=True, scene=sc.name)

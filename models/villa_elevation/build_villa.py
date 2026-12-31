@@ -874,7 +874,7 @@ def approach():
     p.box((6.34, ys, ROAD_Z - 0.1), (xe - 0.14, GATE_Y - 0.03, ROAD_Z + 0.10), "lawn")
     p.box((6.34, -3.75, ROAD_Z - 0.1), (xe - 0.14, GATE_Y - 0.03, ROAD_Z + 0.125), "soil")
     p.tube((9.75, -4.85, ROAD_Z), (9.75, -4.85, ROAD_Z + 0.15), 0.43, 0.43, "granite_grey", 40)
-    p.tube((9.75, -4.85, ROAD_Z + 0.15), (9.75, -4.85, ROAD_Z + 0.153), 0.36, 0.36, "granite", 40)
+    p.tube((9.75, -4.85, ROAD_Z + 0.15), (9.75, -4.85, ROAD_Z + 0.153), 0.36, 0.36, "concrete", 40)
     p.box((3.62, -5.2, ROAD_Z - 0.1), (4.45, GATE_Y - 0.03, ROAD_Z + 0.14), "soil")
     p.box((3.57, -5.32, ROAD_Z - 0.1), (4.48, -5.2, ROAD_Z + 0.2), "granite_grey")
     p.done(0.004)

@@ -1,5 +1,5 @@
 """First-floor living area: the sofa wall finished with raised arch mouldings, globe wall lights and one large picture.
-python living_room.py OUT.png WIDTH SAMPLES [--garden | --tv | --corner 1..6] [--brown] [--plain] [--paper WALLPAPER.png] [--save FILE.blend]
+python living_room.py OUT.png WIDTH SAMPLES [--garden | --tv | --corner 1..6] [--brown] [--plain] [--paper WALLPAPER.png] [--cranes CRANES.png] [--save FILE.blend]
 Views: the sofa wall, the planters and dining table (--garden), the TV wall (--tv); --brown is the second colour scheme.
 
 Sizes were read from the site photo and checked against the plan. X runs along the sofa wall from the children's-room corner,
@@ -24,6 +24,11 @@ LONG, DEEP = 27.0, 19.625
 COL, OUT = (END - 2.0, END), 0.13           # RCC column closing the sofa wall, 2'-0" wide on the plan, and how far its finish stands out
 CUT = (sum(COL) / 2, LONG)                  # cut-out in the slab, 3'-0" deep: as built it runs from the middle of that column to the bedroom wall (14'-4 1/2"; the plan draws 7'-7 1/2"), open to daylight above
 ROOF = 21.5
+CRANES = os.path.abspath(sys.argv[sys.argv.index("--cranes") + 1]) if "--cranes" in sys.argv else None   # picture made by crane_panels.py
+SLABS = (                                    # outlines of the three rough-edged panels in that picture, pixels
+    ((215, 20), (240, 8), (270, 15), (310, 45), (370, 95), (420, 140), (450, 190), (484, 230), (482, 330), (483, 420), (474, 520), (468, 640), (478, 720), (482, 860), (478, 960), (480, 1100), (474, 1230), (466, 1300), (458, 1440), (451, 1560), (436, 1680), (421, 1800), (411, 1900), (376, 1960), (336, 2020), (290, 2050), (230, 2050), (195, 2016), (168, 1960), (144, 1870), (114, 1780), (99, 1680), (86, 1560), (69, 1420), (54, 1280), (50, 1150), (54, 1020), (54, 920), (66, 840), (76, 740), (88, 690), (76, 580), (79, 500), (104, 400), (117, 340), (109, 270), (119, 180), (144, 120), (169, 70)),
+    ((662, 106), (720, 112), (800, 143), (850, 143), (883, 183), (928, 218), (981, 238), (996, 320), (1003, 440), (1008, 560), (1021, 700), (1041, 850), (1061, 1000), (1081, 1140), (1081, 1280), (1071, 1420), (1061, 1580), (1041, 1720), (1021, 1860), (1000, 1956), (956, 1998), (895, 2012), (840, 2016), (790, 2042), (710, 2000), (644, 1961), (634, 1840), (614, 1720), (594, 1600), (582, 1450), (586, 1300), (594, 1150), (592, 1000), (589, 850), (586, 700), (594, 590), (639, 480), (636, 380), (629, 280), (636, 190), (654, 134)),
+    ((1287, 153), (1312, 114), (1350, 92), (1383, 104), (1398, 153), (1447, 203), (1486, 272), (1511, 342), (1541, 412), (1566, 482), (1576, 600), (1584, 740), (1596, 870), (1599, 980), (1596, 1120), (1591, 1260), (1586, 1400), (1574, 1520), (1571, 1600), (1551, 1700), (1536, 1820), (1511, 1928), (1476, 2016), (1427, 2075), (1370, 2090), (1313, 2071), (1279, 2018), (1259, 1940), (1239, 1840), (1229, 1740), (1216, 1640), (1209, 1500), (1204, 1400), (1204, 1250), (1202, 1100), (1209, 900), (1209, 700), (1209, 500), (1209, 380), (1209, 280), (1224, 212), (1243, 168)))
 PANEL = 4.4                                  # width of the carved accent panels on the side-sofa wall
 PAPER = os.path.abspath(sys.argv[sys.argv.index("--paper") + 1]) if "--paper" in sys.argv else None      # wallpaper chosen for the side-sofa wall, see wallpaper.py
 KIT = (23.2, 26.6, 8.0)                    # opening towards the kitchen in the TV wall: from, to, height
@@ -31,12 +36,12 @@ TRAY, RING = (2.6, -16.6, 25.0, -4.4, 2.1), (4.0, -15.2, 23.6, -5.8, 1.8)
 MADE = os.path.join(os.environ.get("TMPDIR", "/tmp"), "living_room_maps")
 
 BROWN = "--brown" in sys.argv               # second colour scheme: brown sofas, oak veneer, coffee laminate, picture in earth tones
-SOFA = (0.155, 0.088, 0.056) if BROWN else (0.455, 0.545, 0.365)
+SOFA = (0.63, 0.545, 0.44) if BROWN else (0.455, 0.545, 0.365)
 HILLS = (((226, 176, 156), (238, 212, 192)), ((46, 124, 128), (128, 178, 172)), ((222, 164, 62), (236, 200, 132)), ((190, 84, 52), (222, 146, 112)), ((30, 54, 88), (74, 104, 136))) if BROWN else \
         (((190, 204, 164), (216, 218, 192)), ((156, 178, 126), (200, 208, 170)), ((108, 134, 88), (166, 184, 134)), ((184, 158, 118), (212, 196, 164)), ((58, 82, 56), (112, 136, 92)))
 LOOKS = {
     "lam": ((0.090, 0.048, 0.029) if BROWN else (0.325, 0.400, 0.245), 0.42), "lamc": ((0.60, 0.53, 0.43), 0.22),
-    "ven": ((1, 1, 1), 0.34, 0, "walnut", 1.25, "walnut_n", dict(coat=0.25)),
+    "ven": ((1, 1, 1), 0.34, 0, "walnut", 1.25, "walnut_n", dict(coat=0.25)), "ven2": ((1, 1, 1), 0.34, 0, "walnut", 1.25, "walnut_n", dict(coat=0.25)),
     "emperador": ((1, 1, 1), 0.10, 0, "emperador", 2.2, None, dict(coat=0.4)), "champ": ((0.80, 0.71, 0.57), 0.38, 0.12),
     "shine": ((0.80, 0.62, 0.40), 0.05, 1), "clear": ((0.90, 0.86, 0.80), 0.02, 0, None, 1, None, dict(alpha=0.10)),
     "wine": ((0.112, 0.018, 0.023), 0.62), "v_wine": ((0.105, 0.016, 0.021), 0.75, 0, None, 1, "velvet_n", dict(sheen=0.5)),
@@ -46,7 +51,7 @@ LOOKS = {
     "skirt": ((1, 1, 1), 0.16, 0, "marquina", 1.8, None, dict(coat=0.3)),
     "opal": ((1.0, 0.85, 0.66), 0.3, 0, None, 1, None, dict(glow=2.4)), "strip": ((1.0, 0.78, 0.55), 1, 0, None, 1, None, dict(glow=9)),
     "track": ((1.0, 0.86, 0.68), 1, 0, None, 1, None, dict(glow=22)),
-    "sofa": ((1, 1, 1), 0.72, 0, "linen_ivory", 0.12, "velvet_n", dict(sheen=0.4)), "boucle": ((1, 1, 1), 0.95, 0, "boucle_ivory", 0.2, "boucle_n", dict(sheen=0.35)),
+    "sofa": ((1, 1, 1), 0.92, 0, "linen_ivory", 0.24, "linen_n", dict(sheen=0.35)), "boucle": ((1, 1, 1), 0.95, 0, "boucle_ivory", 0.2, "boucle_n", dict(sheen=0.35)),
     "throw": ((1, 1, 1), 0.95, 0, "linen_grey", 0.16, "linen_n", dict(sheen=0.4)),
     "olive": ((0.115, 0.15, 0.062), 0.55), "olive2": ((0.18, 0.215, 0.105), 0.6), "twig": ((0.12, 0.085, 0.05), 0.8),
     "blade": ((0.10, 0.19, 0.045), 0.5), "soil": ((0.045, 0.032, 0.022), 0.95),
@@ -355,15 +360,50 @@ def carved(b, x0, x1, z0, z1, at=(), key="wine", step=0.0125):
     b.box(x1 - 0.004, -0.114, z0, x1 + 0.012, 0, z1, key)
 
 
+def crane_panels(b, sc, cx, low, tall=4.95, out=0.05, thick=0.12):
+    """Three slabs with a broken edge, the picture on the face, standing a little off the wall."""
+    f = tall / 2060
+    img = bpy.data.images.load(CRANES)
+    W, D = img.size
+    mat = picture_material("Crane panels", CRANES, 0.7)
+    g = np.random.default_rng(12)
+    for n, s in enumerate(SLABS):
+        edge = []
+        for (ax, ay), (bx, by) in zip(s, s[1:] + s[:1]):
+            k = max(2, round(math.hypot(bx - ax, by - ay) / 14))
+            for i in range(k):
+                t = i / k
+                edge.append((ax + (bx - ax) * t + g.normal(0, 2.2), ay + (by - ay) * t + g.normal(0, 2.2)))
+        place = [(cx + (x - 822) * f, low + (2060 - y) * f) for x, y in edge]
+        me, m = bpy.data.meshes.new(f"Crane panel {n + 1}"), len(edge)
+        me.from_pydata([(x * FT, -(out + thick) * FT, h * FT) for x, h in place], [], [tuple(range(m))])
+        uv = me.uv_layers.new()
+        for lp in me.loops:
+            x, y = edge[lp.vertex_index]
+            uv.data[lp.index].uv = (x / W, 1 - y / D)
+        me.materials.append(mat)
+        o = bpy.data.objects.new(me.name, me)
+        sc.collection.objects.link(o)
+        c = (sum(x for x, _ in place) / m, sum(h for _, h in place) / m)
+        ring = [[(x + g.normal(0, 0.006) + (x - c[0]) * q, -(out + d), h + g.normal(0, 0.006) + (h - c[1]) * q * 0.3) for x, h in place] for d, q in ((thick * 0.55, 0.018), (0.0, 0.0))]
+        v = [(x, -(out + thick), h) for x, h in place] + ring[0] + ring[1]
+        b.at()
+        b.add(v, [(r * m + i, r * m + (i + 1) % m, (r + 1) * m + (i + 1) % m, (r + 1) * m + i) for r in range(2) for i in range(m)], "wine")
+
+
 def sofa_wall(z, sc):
     for x0, x1, r in ((0.5, 5.0, 0.85), (5.5, 6.95, 0.7), (7.45, 8.9, 0.7), (9.4, 11.5, 0.85)):
         mould(z, x0, x1, 9.05, r)
     for x in (6.225, 8.175):
         wall_light(z, sc, x)
-    a, c, lo, hi = 1.15, 4.35, 3.35, 7.95                                           # the picture, 3'-2" x 4'-7"
-    for q in ((a - 0.05, lo - 0.05, a, hi + 0.05), (c, lo - 0.05, c + 0.05, hi + 0.05), (a, lo - 0.05, c, lo), (a, hi, c, hi + 0.05)):
-        z.box(q[0], -0.14, q[1], q[2], -0.01, q[3], "gold")
-    sheet(sc, "Picture", [(a, -0.1, lo), (c, -0.1, lo), (c, -0.1, hi), (a, -0.1, hi)], picture_material("Picture", f"{MADE}/art.png", 0.75))
+    if CRANES:
+        a, c = 1.15, 4.35
+        crane_panels(z, sc, 2.75, 3.4)
+    else:
+        a, c, lo, hi = 1.15, 4.35, 3.35, 7.95                                           # the picture, 3'-2" x 4'-7"
+        for q in ((a - 0.05, lo - 0.05, a, hi + 0.05), (c, lo - 0.05, c + 0.05, hi + 0.05), (a, lo - 0.05, c, lo), (a, hi, c, hi + 0.05)):
+            z.box(q[0], -0.14, q[1], q[2], -0.01, q[3], "gold")
+        sheet(sc, "Picture", [(a, -0.1, lo), (c, -0.1, lo), (c, -0.1, hi), (a, -0.1, hi)], picture_material("Picture", f"{MADE}/art.png", 0.75))
     lamp(sc, "SPOT", ((a + c) / 2, -2.6, HC - 0.02), 45, (1, 0.84, 0.66), 0.05, aim=(0, 0.52, -0.9), spot=48, blend=0.9)
 
 
@@ -386,26 +426,22 @@ def cushion(b, x0, y0, z0, x1, y1, z1, key, e=7.0, n=22, crease=0.02, seed=0, le
 
 
 def sofa(b, cx, cy, w, d, face, seats=3, cushions=(), seed=0):
-    """Deep velvet sofa: back and arms in upright channels, walnut plinth with a brass line. Local -y is the front."""
+    """Slim-armed sofa on thin black legs. Local -y is the front."""
     b.at(cx, cy, 0, face)
-    k, h, arm = w / 2, d / 2, 0.46
-    b.box(-k + 0.14, -h + 0.16, 0, k - 0.14, h - 0.12, 0.26, "ven")
-    b.box(-k + 0.10, -h + 0.12, 0.26, k - 0.10, h - 0.08, 0.30, "gold")
-    cushion(b, -k + 0.05, -h + 0.04, 0.30, k - 0.05, h - 0.1, 0.98, "sofa", 16, 14, 0.004, seed)
-    n = round(w / 0.44)
-    for i in range(n):                                                                              # back
-        cushion(b, -k + w * i / n - 0.008, h - 0.50, 0.30, -k + w * (i + 1) / n + 0.008, h, 2.62, "sofa", 5, 12, 0.003, seed + 200 + i)
-    m = round((d - 0.3) / 0.42)
-    for s in (-1, 1):                                                                               # arms
+    k, h, arm = w / 2, d / 2, 0.42
+    for x in (-k + 0.25, k - 0.25):
+        for y in (-h + 0.25, h - 0.25):
+            b.rod((x, y, 0), (x, y, 0.5), 0.045, "blackm", 12)
+    cushion(b, -k + 0.05, -h + 0.06, 0.45, k - 0.05, h - 0.03, 0.98, "sofa", 16, 14, 0.004, seed)
+    for s in (-1, 1):
         a, c = sorted((s * k, s * (k - arm)))
-        for i in range(m):
-            y = -h + (d - 0.3) * i / m
-            cushion(b, a, y - 0.008, 0.30, c, y + (d - 0.3) / m + 0.008, 2.02 + 0.10 * i / m, "sofa", 5, 12, 0.003, seed + 100 + i + 50 * s)
+        cushion(b, a, -h, 0.45, c, h, 2.08, "sofa", 11, 16, 0.006, seed + 3 + s)
+    cushion(b, -k + 0.1, h - 0.45, 0.5, k - 0.1, h, 2.45, "sofa", 14, 14, 0.006, seed + 7)
     s = (w - 2 * arm) / seats
     for i in range(seats):
         u = -k + arm + i * s
-        cushion(b, u + 0.012, -h - 0.05, 0.97, u + s - 0.012, h - 0.46, 1.55, "sofa", 9, 22, 0.012, seed + 10 + i, crown=0.05)
-        cushion(b, u + 0.015, h - 1.02, 1.5, u + s - 0.015, h - 0.40, 2.80, "sofa", 6, 22, 0.022, seed + 20 + i, lean=0.13, crown=0.07)
+        cushion(b, u + 0.012, -h - 0.05, 0.97, u + s - 0.012, h - 0.42, 1.55, "sofa", 9, 22, 0.012, seed + 10 + i, crown=0.05)
+        cushion(b, u + 0.015, h - 1.02, 1.5, u + s - 0.015, h - 0.36, 2.86, "sofa", 6, 22, 0.022, seed + 20 + i, lean=0.13, crown=0.07)
     for u, kind, size, roll, out in cushions:
         pillow(b, u, h - 1.24 - out, 1.56 + size[1] / 2, size[0], size[1], 0.52, kind, 0.3, 0.0, roll, 20)
 
@@ -459,9 +495,9 @@ def drum(b, x, y, r, z0, z1):
 
 def furniture(z, sc):
     c1, c2 = ("v_wine", "v_gold") if BROWN else ("v_gold", "boucle")
-    sofa(z, 6.55, -1.72, 7.3, 2.95, "S", cushions=((-2.5, c1, (1.6, 1.35), 0.05, 0.0), (-1.75, "boucle", (1.35, 1.15), -0.06, 0.28), (2.45, "boucle", (1.5, 1.3), -0.05, 0.0)), seed=1)
-    sofa(z, 1.65, -7.6, 7.0, 2.95, "E", cushions=((2.4, c1, (1.5, 1.3), -0.05, 0.0), (1.7, "boucle", (1.3, 1.1), 0.05, 0.28), (-2.3, "boucle", (1.45, 1.25), 0.05, 0.0)), seed=40)
-    sofa(z, 11.95, -7.0, 6.6, 2.95, "W", cushions=((-2.2, "boucle", (1.5, 1.3), 0.05, 0.0), (2.15, c1, (1.45, 1.25), 0.05, 0.0)), seed=80)
+    sofa(z, 6.55, -1.72, 7.3, 2.95, "S", cushions=((-2.35, c1, (1.65, 1.35), 0.05, 0.0), (-1.55, "boucle", (1.4, 1.2), -0.06, 0.28)), seed=1)
+    sofa(z, 1.65, -7.6, 7.0, 2.95, "E", cushions=((2.2, c1, (1.5, 1.3), -0.05, 0.0), (-2.3, "boucle", (1.45, 1.25), 0.05, 0.0)), seed=40)
+    sofa(z, 11.95, -7.0, 6.6, 2.95, "W", cushions=((-2.1, "boucle", (1.5, 1.3), 0.05, 0.0), (2.1, c1, (1.45, 1.25), 0.05, 0.0)), seed=80)
     # rug under the group
     sheet(sc, "Rug", [(2.6, -12.3, 0.055), (11.6, -12.3, 0.055), (11.6, -2.3, 0.055), (2.6, -2.3, 0.055)], picture_material("Rug", f"{MADE}/rug.png", 0.97, f"{MADE}/rug_h.png"))
     z.at()
@@ -831,7 +867,7 @@ def tv_wall(z, sc):
     # raised TV board in the sofa colour, floating on light, and the TV
     a, b, lo, hi = 2.3, 9.35, 2.6, 6.65
     board(round_rect(a + 0.05, b - 0.05, lo + 0.05, hi - 0.05, 0.28), D, D + 0.10, "led")
-    board(round_rect(a, b, lo, hi, 0.32), D + 0.12, D + 0.24, "emperador" if BROWN else "lam")
+    board(round_rect(a, b, lo, hi, 0.32), D + 0.12, D + 0.24, "ven2" if BROWN else "lam")
     board(round_rect(a - 0.018, b + 0.018, lo - 0.018, hi + 0.018, 0.33), D + 0.13, D + 0.17, "gold")
     c, w, h = (a + b) / 2, 5.7, 3.25                                                                 # 75 inch
     y = (lo + hi) / 2
@@ -858,7 +894,7 @@ def tv_wall(z, sc):
     n = 7
     for i in range(n):
         a, b = r + (L - r) * i / n, r + (L - r) * (i + 1) / n
-        z.soft(a + 0.012, -DC - 0.06, 0.55, b - 0.012, -DC + 0.02, 1.70, "lamc" if BROWN else "lam", 0.012, 2)
+        z.soft(a + 0.012, -DC - 0.06, 0.55, b - 0.012, -DC + 0.02, 1.70, "ven" if BROWN else "lam", 0.012, 2)
         z.box(a + 0.012, -DC - 0.045, 1.715, b - 0.012, -DC + 0.01, 1.735, "gold")
     # things on show
     z.at()
@@ -913,16 +949,10 @@ def rest_of_room(z, sc):
         lamp(sc, "SPOT", (2.7, y, HC - 0.04), 34, (1, 0.87, 0.72), 0.05, aim=(-0.62, 0, -0.85), spot=64, blend=0.9)
     z.at()
     lamp(sc, "SPOT", (3.0, -7.3, HC - 0.04), 40, (1, 0.87, 0.72), 0.05, aim=(-0.62, 0, -0.85), spot=60, blend=0.9)
-    # dining end wall: crockery unit between two wall lights
+    # dining end wall: console with a round mirror in the corner beside the pooja, then the crockery unit
     e = (LONG, 0, 0, "W")
-    z.at(*e)
-    for u in (3.70, 12.5):
-        z.rod((u, -0.2, 4.2), (u, -0.2, 7.3), 0.02, "bronze", 10)
-        z.rod((u, -0.2, 4.7), (u, 0, 4.7), 0.02, "bronze", 10)
-        for h in (6.15, 6.85):
-            ball(z, u, -0.2, h, 0.16, "opal")
-        lamp(sc, "POINT", (LONG - 0.5, -u, 6.5), 5, (1, 0.82, 0.62), 0.12)
-    crockery(z, sc, e, 4.35, 11.75)
+    console(z, sc, e, 3.35, 6.85)
+    crockery(z, sc, e, 7.35, 12.85)
     # flush veneer doors: bedroom, master bedroom at the end of the passage, children's room
     def leaf(at, a, b):
         z.at(*at)
@@ -970,8 +1000,38 @@ def rest_of_room(z, sc):
     z.at()
 
 
+def console(z, sc, frame, u0, u1):
+    """Slim veneer console on two reeded drums, brass lines, round mirror with a soft glow, lamp and a vase."""
+    m, D = (u0 + u1) / 2, 1.15
+    for u in (u0 + 0.55, u1 - 0.55):
+        drum(z, frame[0] - D / 2 - 0.02, frame[1] - u, 0.42, 0, 2.02)
+    z.at(*frame)
+    z.soft(u0, -D, 2.02, u1, -0.02, 2.58, "ven", 0.05, 3)
+    z.box(u0 + 0.02, -D - 0.006, 2.0, u1 - 0.02, -0.03, 2.03, "gold")
+    z.soft(u0 - 0.04, -D - 0.04, 2.58, u1 + 0.04, 0, 2.66, "calacatta", 0.02, 2)
+    z.box(m - 0.006, -D - 0.006, 2.05, m + 0.006, -D + 0.05, 2.56, "gold")
+    for u in (m - 0.85, m + 0.85):
+        z.rod((u - 0.22, -D - 0.06, 2.32), (u + 0.22, -D - 0.06, 2.32), 0.02, "gold", 10)
+    n = 72
+    for r, d, k in ((1.42, 0.03, "halo"), (1.36, 0.09, "gold"), (1.30, 0.10, "mirror")):
+        c = [(m + r * math.cos(2 * math.pi * i / n), 5.35 + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+        z.add([(x, -d, h) for x, h in c], [tuple(range(n))], k)
+        z.add([(x, -q, h) for q in (d, 0) for x, h in c], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], "gold")
+    g = np.random.default_rng(3)
+    z.turned(u0 + 0.6, -0.55, [(0.001, 2.66), (0.24, 2.66), (0.24, 2.72), (0.05, 2.76), (0.05, 3.45)], "gold", 30, caps=False)      # lamp
+    z.turned(u0 + 0.6, -0.55, [(0.44, 3.42), (0.32, 4.12)], "opal", 40, caps=False)
+    china(z, u1 - 0.55, -0.55, 2.66, 3, g, 1.4)
+    china(z, u1 - 1.12, -0.62, 2.66, 3, g, 0.8)
+    z.soft(m - 0.62, -0.85, 2.66, m + 0.12, -0.35, 2.74, "lam", 0.01, 2)
+    z.soft(m - 0.56, -0.80, 2.74, m + 0.06, -0.38, 2.81, "ceramic", 0.01, 2)
+    ball(z, m - 0.25, -0.6, 2.92, 0.11, "gold", 24)
+    z.at()
+    lamp(sc, "POINT", (LONG - 0.6, -(u0 + 0.6), 3.8), 4, (1, 0.80, 0.58), 0.15)
+    lamp(sc, "SPOT", (LONG - 2.6, -m, HC - 0.03), 26, (1, 0.87, 0.72), 0.05, aim=(0.5, 0, -0.85), spot=50, blend=0.9)
+
+
 def crockery(z, sc, frame, u0, u1, top=9.35):
-    """Crockery unit: four drawers and shutters below, stone-look counter with a bronze mirror behind, four arched glass doors above with lit shelves."""
+    """Crockery unit: drawers and shutters below, stone-look counter with a bronze mirror behind, arched glass doors above with lit shelves."""
     z.at(*frame)
     g = np.random.default_rng(8)
     low, up, D, d = 3.0, 4.45, 1.5, 1.12
@@ -981,7 +1041,7 @@ def crockery(z, sc, frame, u0, u1, top=9.35):
     z.soft(u0 - 0.04, -D - 0.03, low - 0.1, u1 + 0.04, 0, low, "calacatta", 0.02, 2)
     z.box(u0 + 0.05, -0.03, low, u1 - 0.05, 0, up, "shine")
     z.box(u0 + 0.1, -0.28, up - 0.02, u1 - 0.1, -0.22, up - 0.005, "halo")
-    n = 4
+    n = round((u1 - u0) / 1.85)
     w = (u1 - u0) / n
     for i in range(n):
         a, b = u0 + i * w + 0.02, u0 + (i + 1) * w - 0.02
@@ -1180,7 +1240,7 @@ if __name__ == "__main__":
     maps()
     sc = start("Living area", LOOKS)
     add_bevels()
-    for k, c in (("ven", (1.10, 1.02, 0.74) if BROWN else (1.15, 1.5, 1.6)), ("throw", (1.0, 0.88, 0.75)), ("sofa", SOFA), ("boucle", (0.80, 0.75, 0.68)), ("v_gold", (0.62, 0.56, 0.50))):
+    for k, c in (("ven", (1.45, 1.36, 1.08) if BROWN else (1.15, 1.5, 1.6)), ("ven2", (0.80, 0.72, 0.56)), ("throw", (1.0, 0.88, 0.75)), ("sofa", SOFA), ("boucle", (0.80, 0.75, 0.68)), ("v_gold", (0.62, 0.56, 0.50))):
         tint(k, c)
     bubbles()
     z, soft = Zone("Room"), Zone("Furniture")
@@ -1203,7 +1263,7 @@ if __name__ == "__main__":
         lamp(sc, "AREA", (13.5, -10.2, 9.3), 80, (1, 0.89, 0.79), 15, 6.5, (0, 0, -1))
     # the photo's side of the room, a few steps closer, with the phone held level
     view = "garden" if "--garden" in sys.argv else "tv" if "--tv" in sys.argv else "room"
-    eye, look = {1: ((0.45, -3.0, 6.1), (17.5, -11.6)), 2: ((24.7, -4.3, 6.0), (7.6, -13.2)), 3: ((26.3, -18.9, 6.0), (8.5, -4.6)), 4: ((0.6, -17.5, 6.0), (16.4, -3.9)), 5: ((14.6, -11.6, 5.5), (0.0, -6.3)), 6: ((8.6, -13.6, 5.2), (0.0, -10.4))}.get(corner, ((0, 0, 0), (0, 1)))
+    eye, look = {1: ((0.45, -3.0, 6.1), (17.5, -11.6)), 2: ((24.7, -4.3, 6.0), (7.6, -13.2)), 3: ((26.3, -18.9, 6.0), (8.5, -4.6)), 4: ((0.6, -17.5, 6.0), (15.2, -3.4)), 5: ((14.6, -11.6, 5.5), (0.0, -6.3)), 6: ((8.6, -13.6, 5.2), (0.0, -10.4))}.get(corner, ((0, 0, 0), (0, 1)))
     a = math.radians(dict(room=13, garden=-16, tv=180)[view]) if not corner else math.atan2(-(look[0] - eye[0]), look[1] - eye[1])
     rot = ((math.cos(a), math.sin(a), 0), (0, 0, -1), (-math.sin(a), math.cos(a), 0))
     VIEWS = dict(room=((13.2, -19.3, 5.1), rot, 800), garden=((13.9, -16.6, 5.2), rot, 900), tv=((8.6, -0.7, 5.2), rot, 1010))

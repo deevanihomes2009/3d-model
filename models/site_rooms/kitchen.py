@@ -1,8 +1,12 @@
 """Kitchen, first floor, built to the approved 3D: beige mica shutters, black profiles, breakfast counter. Only the slab stone and dado tile change.
 python kitchen.py OUT.png WIDTH SAMPLES --shades DIR [--view 1|2|3] [--option 1|2|3|4] [--crop L B R T] [--save FILE.blend]
 View 1: from the lobby, as the approved 3D; 2: slab and dado at the hob, from the site photo's side; 3: down on the counter corner.
-Options (slab / dado): 1 black granite / Montalto Beige; 2 coffee-brown granite / Forno Ivory; 3 greige quartz / Vertino Crema; 4 ivory quartz / Monarch Beige.
-DIR holds the client's own swatches of the dado tiles, one whole tile each (forno_ivory.png and so on); they are not part of this repository.
+Options, one stone on slab and dado: 1 Orobico Bruno; 2 coffee-brown granite; 3 black granite; 4 Essence Beige. The dark stones stop under the wall units, with paint above;
+--full carries them up the wall and over the pier, as in the approved 3D.
+Mixed pairs: 5 black granite / Montalto Beige; 6 coffee-brown granite / Forno Ivory; 7 greige quartz / Vertino Crema; 8 ivory quartz / Monarch Beige; 9 greige quartz / Orobico Bruno;
+10 coffee-brown granite / Cantera Brown.
+--dado STONE [--slab STONE] picks any swatch in DIR instead (800 mm high slabs); one stone goes on both unless a slab is named. --half stops the dado under the wall units.
+DIR holds the client's own swatches of the makers' stones, one whole tile each (essence_beige.png and so on); they are not part of this repository.
 Feet, on the floor plan's axes: x across the house, y to the rear, z up. Heights, windows, column, beam and counter depth were solved from the site photos."""
 import math
 import os
@@ -24,8 +28,20 @@ WINDOWS = ((23.45, 25.55), (30.0, 32.05))
 DOOR = (20.2, 22.6)
 MADE = os.path.join(os.environ.get("TMPDIR", "/tmp"), "kitchen_maps")
 SHADES = ARG[ARG.index("--shades") + 1] if "--shades" in ARG else "shades"
-SLABS = {1: ("blackg", 1.0, 0.30), 2: ("coffee", 1.0, 0.13), 3: ("quartz", 2.2, 0.16), 4: ("ivoryq", 2.2, 0.16)}
-DADOS = {1: ("montalto_beige", 0.8, 0.10), 2: ("forno_ivory", 0.8, 0.30), 3: ("vertino_crema", 0.6, 0.38), 4: ("monarch_beige", 0.8, 0.10)}      # tile height in metres, roughness; twice as long as high
+SLABS = {1: ("orobico_bruno_top", 4.8, 0.26), 2: ("coffee", 1.0, 0.13), 3: ("blackg", 1.0, 0.30), 4: ("essence_beige_top", 4.8, 0.12),
+         5: ("blackg", 1.0, 0.30), 6: ("coffee", 1.0, 0.13), 7: ("quartz", 2.2, 0.16), 8: ("ivoryq", 2.2, 0.16),
+         9: ("quartz", 2.2, 0.16), 10: ("coffee", 1.0, 0.13)}
+TILES = {"essence_beige": (1.2, 2.4), "orobico_bruno": (0.8, 2.4),            # height and length laid flat, metres
+         "montalto_beige": (0.8, 1.6), "forno_ivory": (0.8, 1.6), "vertino_crema": (0.6, 1.2), "cantera_brown": (0.6, 1.2), "monarch_beige": (0.8, 1.6)}
+DADOS = {1: ("orobico_bruno", 4.8, 0.26), 2: ("coffee", 1.0, 0.13), 3: ("blackg", 1.0, 0.30), 4: ("essence_beige", 4.8, 0.12),
+         5: ("montalto_beige", 4.8, 0.10), 6: ("forno_ivory", 4.8, 0.30), 7: ("vertino_crema", 4.8, 0.38), 8: ("monarch_beige", 4.8, 0.10),
+         9: ("orobico_bruno", 4.8, 0.26), 10: ("cantera_brown", 4.8, 0.40)}
+if "--dado" in ARG:
+    OPT, stone = 0, ARG[ARG.index("--dado") + 1]
+    top = ARG[ARG.index("--slab") + 1] if "--slab" in ARG else stone
+    TILES[stone] = TILES[top] = (0.8, 2.4)
+    DADOS[0], SLABS[0] = (stone, 4.8, 0.13), (top + "_top", 4.8, 0.13)
+DARK = "--half" in ARG or OPT in (1, 2, 3, 9, 10) and "--full" not in ARG
 CAMS = {                                                      # position, yaw, pitch, focal length in pixels of a 1280 wide picture
     1: ((27.5, 42.3, 4.9), 0.0, -0.035, 790), 2: ((24.6, 55.3, 5.35), -0.62, -0.20, 800), 3: ((29.0, 58.6, 6.1), -0.50, -0.52, 900)}
 
@@ -33,8 +49,9 @@ LOOKS = {
     "mica": ((1, 1, 1), 0.48, 0, f"{MADE}/mica", 0.5), "gola": ((0.012, 0.012, 0.012), 0.38, 0.5), "frame": ((0.014, 0.013, 0.013), 0.35, 0.6),
     "tinted": ((0.022, 0.019, 0.017), 0.04, 0, None, 1, None, dict(alpha=0.55)), "pane": ((0.9, 0.95, 0.94), 0.0, 0, None, 1, None, dict(alpha=0.07)),
     "wall": ((0.66, 0.60, 0.51), 0.85), "ceil": ((0.78, 0.755, 0.71), 0.9), "walnutc": ((0.17, 0.115, 0.08), 0.5),
-    "slabs": ((1, 1, 1), SLABS[OPT][2], 0, f"{MADE}/{SLABS[OPT][0]}", SLABS[OPT][1], None, dict(coat=0.0 if OPT == 1 else 0.15)),
-    "dado": ((1, 1, 1), DADOS[OPT][2], 0, f"{MADE}/{DADOS[OPT][0]}", DADOS[OPT][1] * 4, None, dict(coat=0.25 if OPT in (1, 4) else 0.0)),
+    "slabs": ((1, 1, 1), SLABS[OPT][2], 0, f"{MADE}/{SLABS[OPT][0]}", SLABS[OPT][1], None, dict(coat=0.0 if OPT in (1, 3, 5) else 0.15)),
+    "slabr": ((1, 1, 1), SLABS[OPT][2], 0, f"{MADE}/{SLABS[OPT][0]}" + "_r" * SLABS[OPT][0].endswith("_top"), SLABS[OPT][1], None, dict(coat=0.0 if OPT in (1, 3, 5) else 0.15)),
+    "dado": ((1, 1, 1), DADOS[OPT][2], 0, f"{MADE}/{DADOS[OPT][0]}", DADOS[OPT][1], None, dict(coat=0.0 if OPT in (1, 3, 6, 7, 9, 10) else 0.15)),
     "strip": ((1.0, 0.80, 0.56), 1, 0, None, 1, None, dict(glow=9)), "sky": ((0.90, 0.95, 1.0), 1, 0, None, 1, None, dict(glow=1.9)),
     "hob": ((0.006, 0.006, 0.007), 0.05), "steelb": ((0.20, 0.195, 0.19), 0.30, 1), "seat": ((0.62, 0.57, 0.49), 0.8, 0, None, 1, "linen_n", dict(sheen=0.2)),
     "pan": ((0.030, 0.036, 0.034), 0.35), "lime": ((0.22, 0.30, 0.035), 0.42), "bowl": ((0.045, 0.043, 0.040), 0.5), "board": ((0.34, 0.19, 0.095), 0.5),
@@ -89,16 +106,37 @@ def maps():
         r = np.random.default_rng(3)
         w = gaussian_filter(r.standard_normal((n, n)), (0.8, 16), mode="wrap") + gaussian_filter(r.standard_normal((n, n)), (16, 0.8), mode="wrap")
         save("mica", flat((206, 197, 178)) * (1 + 0.017 * (w / w.std())[..., None]))
-    # dado: whole tiles laid flat, two across and four up, each turned or mirrored so the picture does not visibly repeat
-    im = Image.open(f"{SHADES}/{DADOS[OPT][0]}.png").convert("RGB")
-    im = im.rotate(90, expand=True) if im.height > im.width else im
-    w, h = im.size
-    im = im.crop((0, 0, w, w // 2) if h > w / 2 else (0, 0, 2 * h, h)).resize((n, n // 2), Image.LANCZOS)
-    im = np.asarray(im, float) + np.random.default_rng(9).normal(0, 1.6, (n // 2, n, 1))
-    half = np.concatenate([np.concatenate([t[::2, ::2] for t in (im, im[::-1, ::-1])], 1), np.concatenate([t[::2, ::2] for t in (im[::-1], im[:, ::-1])], 1)])
-    a = np.concatenate([half, half[:, ::-1]]) if DADOS[OPT][0] != "monarch_beige" else np.concatenate([np.concatenate([im[::2, ::2], im[::-2, ::-2]], 1)] * 4)
-    a = np.roll(a, -round(SLAB1 * FT / (DADOS[OPT][1] * 4) * n) if DADOS[OPT][1] < 0.7 else 0, 0)     # the short tile starts on the slab; the tall one is cut at the foot
-    save(DADOS[OPT][0], a, [(1, 0, 2, 0.80), (1, 1024, 2, 0.80)] + [(0, (k * 512 - (round(SLAB1 * FT / (DADOS[OPT][1] * 4) * n) if DADOS[OPT][1] < 0.7 else 0)) % n, 2, 0.80) for k in range(4)])
+    # catalogue stones: whole sheets laid flat on a 4.8 m square, turned or mirrored so the picture does not visibly repeat
+    for name in dict.fromkeys((DADOS[OPT][0], SLABS[OPT][0].removesuffix("_top"))):
+        if name not in TILES:
+            continue
+        big, (th, tl) = 4096, TILES[name]
+        across, rows = round(4.8 / tl), round(4.8 / th)
+        im = Image.open(f"{SHADES}/{name}.png").convert("RGB")
+        im = im.rotate(90, expand=True) if im.height > im.width else im
+        w, h = im.size
+        w, h = (w, round(w * th / tl)) if h > w * th / tl else (round(h * tl / th), h)
+        x, y = np.linspace(0, big, across + 1).astype(int), np.linspace(0, big, rows + 1).astype(int)
+        r = np.random.default_rng(9)
+        grain = r.normal(0, 1.5, (big, big, 1)) + 1.6 * cloud(r, big, 5, 3)[..., None]              # the swatches are softer than the stone
+        for top in (False, True):
+            a = np.zeros((big, big, 3))
+            for i in range(across):
+                for j in range(rows):
+                    t = im.crop((0, 0, w, h)).resize((x[i + 1] - x[i], y[j + 1] - y[j]), Image.LANCZOS)
+                    fx, fy = (i % 2, j % 2) if top or "borghini" in name else ((i + j) % 2, (j // 2 + i) % 2)             # the counter runs on without a visible join
+                    t = t.transpose(Image.FLIP_LEFT_RIGHT) if fx else t
+                    a[y[j]:y[j + 1], x[i]:x[i + 1]] = np.asarray(t.transpose(Image.FLIP_TOP_BOTTOM) if fy else t, float)
+            a = a * (0.93 if a.mean() > 225 else 1) + grain                                         # printed white is brighter than any stone
+            if top:
+                save(name + "_top", a)
+                save(name + "_top_r", np.rot90(a))                                                      # for counters running to the rear
+                continue
+            for k in x[:-1]:
+                a[:, k:k + 3] *= 0.84
+            for k in y[:-1]:
+                a[k:k + 3] *= 0.84
+            save(name, np.roll(a, -round(SLAB1 * FT / 4.8 * big) - 2, 0))                           # the first course starts on the counter
     for name, seed, base, light_c, vein, k in (("quartz", 31, (181, 173, 161), (201, 194, 183), (126, 113, 99), 0.62), ("ivoryq", 37, (222, 213, 197), (232, 225, 212), (178, 150, 116), 0.50)):
         if name in want:
             r = np.random.default_rng(seed)
@@ -132,17 +170,26 @@ def fronts(z, face, at, runs, z0, z1, key="mica", gap=0.010, out=0.065):
             z.box(at + s * out, a, z0 + gap, at, b, z1 - gap, key)
 
 
+def clad(z, x0, y0, z0, x1, y1, z1):
+    """Stone, with paint above the wall-unit line where the stone is dark."""
+    cut = min(z1, max(z0, 4.95)) if DARK else z1
+    if cut > z0:
+        z.box(x0, y0, z0, x1, y1, cut, "dado")
+    if z1 > cut:
+        z.box(x0, y0, cut, x1, y1, z1, "wall")
+
+
 def shell(z):
     z.box(10, 38, -0.3, 40, REAR + 0.5, 0, "floor")
     wall, w = REAR + 0.4, WINDOWS
     for a, b, lo, hi in ((X0 - 0.4, DOOR[0], 0, CEIL), (DOOR[0], DOOR[1], HEAD, CEIL), (DOOR[1], w[0][0], 0, CEIL), (w[0][0], w[0][1], 0, SILL), (w[0][0], w[0][1], HEAD, CEIL),
                          (w[0][1], w[1][0], 0, CEIL), (w[1][0], w[1][1], 0, SILL), (w[1][0], w[1][1], HEAD, CEIL), (w[1][1], X1 + 0.4, 0, CEIL)):
-        z.box(a, REAR, lo, b, wall, hi, "dado")
-    z.box(X1, FRONT - 9.2, SLAB1, X1 + 0.4, REAR, CEIL, "dado")                                     # side wall over the right-hand counter
+        clad(z, a, REAR, lo, b, wall, hi)
+    clad(z, X1, FRONT - 9.2, SLAB1, X1 + 0.4, REAR, CEIL)                                     # side wall over the right-hand counter
     z.box(X1 + 0.02, 40, 0, X1 + 0.4, REAR, CEIL, "wall")
-    z.box(X0 - 0.4, 40, 0, X0, REAR, CEIL, "dado")
-    z.box(32.49, REAR - 0.67, SLAB1, X1, REAR, CEIL, "dado")                                        # columns
-    z.box(X0, REAR - 0.67, SLAB1, X0 + 1.0, REAR, CEIL, "dado")
+    clad(z, X0 - 0.4, 40, 0, X0, REAR, CEIL)
+    clad(z, 32.49, REAR - 0.67, SLAB1, X1, REAR, CEIL)                                        # columns
+    clad(z, X0, REAR - 0.67, SLAB1, X0 + 1.0, REAR, CEIL)
     z.box(X0, REAR - 0.62, 9.24, X1, REAR, CEIL, "ceil")                                            # beam over the windows
     for (a, b), lo in ((w[0], SILL), (w[1], SILL), (DOOR, 0)):
         for x0, x1, z0, z1 in ((a, a + 0.13, lo, HEAD), (b - 0.13, b, lo, HEAD), (a, b, lo, lo + 0.13), (a, b, HEAD - 0.13, HEAD)):
@@ -191,7 +238,7 @@ def kitchen(z):
     base_run(z, "S", FRONT, [(23.3, 26.0), (26.0, 30.0), (30.0, 31.6)], (0, 1, 2))
     base_run(z, "W", SX, [(53.8, 56.3), (56.3, 57.75), (57.75, 60.6), (60.6, 62.85)], (2,))
     z.box(23.27, FRONT - 0.09, SLAB0, X1, REAR, SLAB1, "slabs")
-    z.box(SX - 0.09, 53.8, SLAB0, X1, FRONT - 0.09, SLAB1, "slabs")
+    z.box(SX - 0.09, 53.8, SLAB0, X1, FRONT - 0.09, SLAB1, "slabr")
     z.box(23.27, FRONT, 0, 23.33, REAR, SLAB0, "mica")
     # hob, hood and its cabinet between the windows
     z.box(26.75, FRONT + 0.32, SLAB1, 29.35, FRONT + 1.62, SLAB1 + 0.025, "hob")
@@ -269,7 +316,7 @@ def kitchen(z):
     z.box(a, c + 0.36, KICK, b - 0.20, d - 0.06, SLAB1 - 0.10, "mica")
     z.box(a, c + 0.44, 0, b - 0.20, d - 0.16, KICK, "gola")
     # clad pier and the dark glass partition of the wash area
-    z.box(22.35, 51.55, 0, a, 53.45, BEAM, "dado")
+    z.box(22.35, 51.55, 0, a, 53.45, BEAM, "wall" if DARK else "dado")
     for x in (13.0, 17.4, 22.27):
         z.box(x, 51.72, 0, x + 0.10, 51.84, BEAM, "frame")
     for h in (0, BEAM - 0.1):
@@ -277,7 +324,7 @@ def kitchen(z):
     z.box(13, 51.77, 0, 22.3, 51.79, BEAM, "tinted")
     # wash-area counter seen past the pier
     base_run(z, "E", 19.4, [(55.2, 57.6), (57.6, 60.0), (60.0, 62.4), (62.4, REAR)], ())
-    z.box(X0, 55.1, SLAB0, 19.49, REAR, SLAB1, "slabs")
+    z.box(X0, 55.1, SLAB0, 19.49, REAR, SLAB1, "slabr")
     z.box(X0, 55.2, 4.95, X0 + 1.1, REAR - 0.68, 9.2, "mica")
     z.box(X0 + 0.7, 55.3, 4.938, X0 + 0.76, REAR - 0.8, 4.948, "strip")
 

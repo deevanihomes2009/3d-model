@@ -15,18 +15,18 @@ WEST = [
     ("Centre panel and entrance gate", "Heights WL 1102 Classic Teak Wood", "Wooden 3D louver, or WPC in this shade. About 80 sq ft, plus 17 on the gate.", (3.45, 5.75)),
     ("Linear LED light", None, "Warm white 3000K in a black profile. One line on each wood panel, four on the compound wall, and under slab edges and steps.", (2.675, 4.55)),
     ("Black granite, polished", None, "Client's own stock. Gate pillars about 140 sq ft, front columns about 125 sq ft.", (0.20, 2.45)),
-    ("Main gate", "Heights HS-802 Glamour Grey", "ACP slats, or metal slats painted to this shade. Black handles. About 50 sq ft.", (1.30, 0.95)),
+    ("Main gate", "Heights HS-802 Glamour Grey", "Aluminium frame and slats, powder coated in this shade. Black handles. About 50 sq ft.", (1.30, 0.95)),
     ("Ramp and steps", None, "Flamed grey granite, black granite edging. Not in the catalogues. Ramp about 95 sq ft, treads about 45 sq ft.", (2.60, -0.22)),
 ]
 EAST = [
-    ("Second-floor end wall and column", "Alutech SS 906 Light Grey", "Flexi clay with fine vertical ribs, in this shade. One focus light. About 40 sq ft.", (8.98, 10.35)),
+    ("Second-floor end wall and column", "Heights AN-02 Pacific Grey", "Same code as the first-floor room wall. Flexi clay with fine vertical ribs. About 40 sq ft.", (8.98, 10.35)),
     ("Wood strip", "Heights WL 1102 Classic Teak Wood", "Same as the centre panel. About 26 sq ft.", (9.62, 9.75)),
-    ("Main walls", "Alutech SS 902 Desert Sand", "ACP, 4 mm, or limestone-look tile in this shade. About 360 sq ft, plus 130 in the ground-floor bay.", (8.00, 8.95)),
+    ("Main walls", "Asian Paints 0302 Beige-N", "Exterior paint, with fine grooves for the panel lines. About 360 sq ft, plus 130 in the ground-floor bay.", (8.00, 8.95)),
     ("Railings", "Heights HS-802 Glamour Grey", "Existing railings kept, painted to match this shade.", (9.02, 7.93)),
-    ("First-floor room wall", "Heights AN-02 Pacific Grey", "Flexi clay with fine vertical ribs, in this shade. 25 cm forward. About 100 sq ft.", (9.85, 5.45)),
+    ("First-floor room wall", "Heights AN-02 Pacific Grey", "Same code as the second-floor end wall. Flexi clay with fine vertical ribs. About 100 sq ft.", (9.85, 5.45)),
     ("Windows", None, "Black aluminium sliding frames with clear glass, in the existing openings.", (7.85, 4.75)),
     ("Hanging creepers", None, "On the jaali, balconies and compound wall. Planter boxes with a drain and drip line.", (9.55, 1.85)),
-    ("Compound wall", "Heights AN-03 Carbon Slate Grey", "Stone slab or tile in this shade, up to pillar height. About 72 sq ft.", (8.95, 0.75)),
+    ("Compound wall", "Heights AN-03 Carbon Slate Grey", "Tile or texture finish in this shade, up to pillar height. About 72 sq ft.", (8.95, 0.75)),
 ]
 
 
@@ -42,7 +42,7 @@ for items, tx, a, b in ((WEST, 38, 332, 368), (EAST, 1262, 1252, 1218)):
         x, z = page(*at)
         chip = ""
         if shade:
-            brand, code = shade.split(" ", 1)
+            brand, code = ("Asian Paints", shade[13:]) if shade.startswith("Asian Paints") else shade.split(" ", 1)
             data = base64.b64encode(open(f"{sys.argv[3]}/{shade.replace(' ', '_')}.png", "rb").read()).decode()
             chip = f'<p class="c"><i style="background-image:url(data:image/png;base64,{data})"></i><span>{brand}<br><b>{code}</b></span></p>'
         text += f'<div style="left:{tx}px;top:{y}px"><h2>{name}</h2>{chip}<p>{words.replace("SOFFIT", soffit).replace(" sq ft", "&nbsp;sq&nbsp;ft").replace("25 cm", "25&nbsp;cm")}</p></div>'
@@ -63,7 +63,7 @@ div p {{ font-size: 13px; line-height: 1.38; color: #554f48; margin-top: 4px }}
 div p.c {{ display: flex; gap: 9px; align-items: center; color: #a8431f; line-height: 1.22; margin-top: 5px }}
 .c i {{ width: 46px; height: 32px; background-size: cover; border: 1px solid #bdb5a9; flex: none }}
 footer {{ position: absolute; left: 38px; right: 38px; top: 1052px; border-top: 1px solid #cfc8bd; padding-top: 11px; font-size: 12.5px; line-height: 1.45; color: #554f48 }}
-</style><body><h1>Front elevation: material key</h1><p class="sub">Frontage 34'-4½" (10.48 m). Shades from the Heights Vol. 4, Alutech 2026 and Aludecor Sand &amp; Rustic catalogues. Street tree and neighbours hidden.</p>
+</style><body><h1>Front elevation: material key</h1><p class="sub">Frontage 34'-4½" (10.48 m). ACP shades from the Heights Vol. 4, Alutech 2026 and Aludecor Sand &amp; Rustic catalogues. Street tree and neighbours hidden.</p>
 <img src="data:image/png;base64,{img}" alt="" style="left:{LEFT}px;top:{TOP}px;width:{(X1 - X0) * S}px;height:{(Z1 - Z0) * S}px">
 <svg width="1587" height="1122" fill="none" stroke-linejoin="round" style="left:0;top:0"><path d="M{gx} {gy} H{gx + (X1 - X0) * S}" stroke="#8d857a" stroke-width="1.5"/>{lines}</svg>{text}
-<footer>Areas are approximate, measured from the 3D model for the faces seen from the road and their returns. The long side wall is not included. No wastage added; measure on site before ordering. Building heights were worked out from site photographs. Shades were matched to the design from the PDF catalogues, so approve real samples on site before ordering.</footer></body></html>""")
+<footer>Areas are approximate, measured from the 3D model for the faces seen from the road and their returns. The long side wall is not included. No wastage added; measure on site before ordering. Building heights were worked out from site photographs. Shades were matched on screen, so approve real samples and a paint patch on site before ordering.</footer></body></html>""")

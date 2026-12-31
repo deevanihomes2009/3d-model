@@ -176,6 +176,7 @@ def pieces(u0, u1, z0, z1, holes):
                 yield a, b, lo, hi
 
 
+UP = "clay" if "--elevation" in ARG else "clay_up"            # both grey walls take one shade code; perspective views lift the shaded upper one
 AREAS = {}                                                    # (part, material) -> square metres of cladding, for the material key
 
 
@@ -338,7 +339,7 @@ def done(self, bevel=0.0):
 def end_wall(part, x0, x1, z0, z1, y, holes):
     """The tall wall where the roof railing ends: grey clay panels, teak fins, or grey round the door with teak beside it."""
     kind = ARG[ARG.index("--tower") + 1] if "--tower" in ARG else "mix"
-    f, wood, grey = Face(part, y), ("flute", "teak_v", 0.085, 0.048, 0.045), ("clay", "clay_up", 0.60)
+    f, wood, grey = Face(part, y), ("flute", "teak_v", 0.085, 0.048, 0.045), ("clay", UP, 0.60)
     if kind == "mix":
         m = holes[0][1] + 0.05
         clad(f, x0, m, z0, z1, grey, holes)
@@ -762,16 +763,23 @@ def terrace_lounge():
         p.tube(mir((x, y, z + 0.02)), mir((x, y, z + h * 0.6)), 0.035, 0.035, "lamp", 12)
     p.done(0.004)
     q.done(0.045)
-    # Cane chair hanging in its own stand
+    # Cane swing on a chain from the existing roof beam, which is solid concrete; no pole or stand
     p = Part("Hanging cane chair", bv.GARDEN)
-    c = (3.72, 0.80, z + 1.36)
+    c = (3.72, 0.075, z + 1.36)
     woven(p, c, (0.55, 0.48, 0.84), "cane", 0.0075, 0.80)
-    hook = c[2] + 1.02
-    p.tube((c[0], c[1], c[2] + 0.82), (c[0], c[1], hook), 0.009, 0.009, "char", 8)
-    stand = [(c[0], c[1], hook), (c[0], c[1] + 0.22, hook + 0.06), (c[0], c[1] + 0.52, hook - 0.12), (c[0], c[1] + 0.66, hook - 0.6), (c[0], c[1] + 0.62, z + 0.7), (c[0], c[1] + 0.50, z + 0.03)]
-    path, rad = bv.smooth_path(stand, [0.022] * len(stand), 6)
-    bv.tube_path(p, path, rad, "char", 12)
-    p.tube((c[0], c[1] + 0.2, z), (c[0], c[1] + 0.2, z + 0.025), 0.52, 0.52, "char", 40)
+    crown, beam = c[2] + 0.82, Z3B - 0.36
+    p.tube((c[0], c[1], crown - 0.03), (c[0], c[1], crown + 0.02), 0.075, 0.03, "char", 20)     # cap that gathers the canes
+    p.tube((c[0], c[1], beam - 0.012), (c[0], c[1], beam + 0.01), 0.07, 0.07, "black", 24)      # hook plate bolted to the beam
+    n = round((beam - crown) / 0.066)
+    step = (beam - crown) / n
+    for i in range(n):
+        m, flat = crown + step * (i + 0.5), i % 2
+        link = []
+        for k in range(17):                                   # oval link, each one turned a quarter from the last
+            t = 2 * math.pi * k / 16
+            u, w = 0.021 * math.cos(t), math.sin(t) * 0.030 + math.copysign(min(abs(math.sin(t)) * 0.03, 0.011), math.sin(t))
+            link.append(Vector((c[0] + (0 if flat else u), c[1] + (u if flat else 0), m + w)))
+        bv.tube_path(p, link, [0.0065] * 17, "black", 8)
     p.done()
     q = Part("Chair cushion", bv.GARDEN)
     q.box((c[0] - 0.33, c[1] - 0.28, c[2] - 0.64), (c[0] + 0.33, c[1] + 0.28, c[2] - 0.46), "cushion")
@@ -780,10 +788,10 @@ def terrace_lounge():
     q.done(0.05)
     # Planting beside the seating
     p = Part("Terrace tall planting", bv.GARDEN)
-    for x, y in ((4.22, 2.2), (4.26, 0.42)):
+    for x, y in ((4.22, 2.2), (4.24, 1.25)):
         p.tube((x, y, z), (x, y, z + 0.5), 0.14, 0.19, "char", 28)
         p.tube((x, y, z + 0.49), (x, y, z + 0.505), 0.17, 0.17, "soil", 28)
-    broad(p, 4.26, 0.42, z + 0.47, 0.95, 9)
+    broad(p, 4.24, 1.25, z + 0.47, 0.95, 9)
     p.done()
     bv.palm("Areca lounge 1", 4.22, 2.2, z + 0.47, 1.75, pot=False)
     e = 1.0 if DUSK else 0.25
@@ -924,7 +932,7 @@ class Evening2(Evening):
     gate = ("flute", "greymetal", 0.06, 0.036, 0.022)
     entry = ("flute", "teak_v", 0.085, 0.060, 0.02)
     both = False
-    swap = {"Columns clad": {"granite": "blackgranite"}, "First floor walls": {"paint": "lime"}, "Terrace column": {"acp": "clay_up"}, "Terrace structure": {"paint": "lime"},
+    swap = {"Columns clad": {"granite": "blackgranite"}, "First floor walls": {"paint": "lime"}, "Terrace column": {"acp": UP}, "Terrace structure": {"paint": "lime"},
             "Ramp - cobble": {"cobble": "pave"}, "Side walls": {"acp": "char", "paint_side": "lime"}, "Railing": {"rail": "greymetal"}}
 
     def block(self):
@@ -946,7 +954,7 @@ class Evening2(Evening):
             light("Stone graze", "SPOT", (x, y - 0.24, Z2B - 0.05), 48 if DUSK else 8, (1.0, 0.84, 0.66), aim=(x, y, Z1T + 0.4), spot_size=1.5, spot_blend=1.0, shadow_soft_size=0.02)
         # One small focus light at the top of the grey on the second floor, so it reads as the grey of the first floor
         p, x, y, z = Part("End wall focus light"), 9.0, -0.17, 11.08
-        clad(Face(p, -0.2), 10.03, 10.36, Z2B + 0.2, 11.62, ("clay", "clay_up", 0.60))       # the column beside it in the same grey
+        clad(Face(p, -0.2), 10.03, 10.36, Z2B + 0.2, 11.62, ("clay", UP, 0.60))       # the column beside it in the same grey
         p.box((x - 0.03, y, z + 0.05), (x + 0.03, -0.02, z + 0.09), "black")
         p.tube((x, y, z), (x, y, z + 0.15), 0.036, 0.036, "black", 24)
         p.tube((x, y, z - 0.004), (x, y, z + 0.001), 0.028, 0.028, "strip", 24)

@@ -237,9 +237,11 @@ def spread(b, w, y0, y1, top, drop, key, r=0.22, seed=0, foot=True):
             y, dy = (path(t - mid, (y1 - y0) / 2) if foot and t < mid else (t - mid, 0.0))
             down = max(dx, dy)
             soft = 0.022 * math.sin(3.1 * s + 1.7 * t + ph[0]) + 0.018 * math.sin(-2.3 * s + 4.1 * t + ph[1]) + 0.012 * math.sin(6.7 * s + 2.9 * t + ph[2])
-            fold = min(down, 0.6) * 0.16 * (math.sin(5.5 * t + ph[3]) + 0.5 * math.sin(11 * t + ph[4]) if dx > dy else math.sin(5.5 * s + ph[5]) + 0.5 * math.sin(11 * s + ph[6]))
-            ox = math.copysign(0.04 + fold, x) if dx > 0.1 and dx >= dy else 0
-            oy = -(0.04 + fold) if dy > 0.1 and dy > dx else 0
+            fx, fy = (min(down, 0.6) * 0.16 * (math.sin(5.5 * v + ph[k]) + 0.5 * math.sin(11 * v + ph[k + 1])) for v, k in ((t, 3), (s, 5)))
+            turn = math.atan2(dy, dx) if down > 0 else 0.0                                            # the hanging cloth goes round the corner in one arc
+            c2, reach = math.cos(turn) ** 2, min(1.0, down / 0.1)
+            out = (0.05 + fx * c2 + fy * (1 - c2)) * reach
+            ox, oy = math.copysign(out * math.cos(turn), x), -out * math.sin(turn)
             verts.append((x + ox, mid + y + oy, top - down + (soft + 0.03 if down < 0.1 else 0)))
     n = len(ys)
     b.add(verts, [(i * n + j, (i + 1) * n + j, (i + 1) * n + j + 1, i * n + j + 1) for i in range(len(xs) - 1) for j in range(n - 1)], key, True)

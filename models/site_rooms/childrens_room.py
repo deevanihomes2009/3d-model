@@ -194,7 +194,30 @@ def books(z, x, y, h, seed, n=7, tall=0.8):
     return x
 
 
-def ball(z, x, y, h, r, key, flat=(1, 1, 1), n=28):
+def rounded(turned):
+    """Turned shapes with their profile eased through the given points; bends over 50 degrees stay crisp."""
+    def go(cx, cy, profile, key, n=20, *more, **kw):
+        p = [np.array(q, float) for q in profile]
+        def soft(k):
+            if not 0 < k < len(p) - 1:
+                return False
+            a, b = p[k] - p[k - 1], p[k + 1] - p[k]
+            return a @ b > 0.64 * np.linalg.norm(a) * np.linalg.norm(b)
+        out = [tuple(p[0])]
+        for k in range(len(p) - 1):
+            a, b = p[k], p[k + 1]
+            if soft(k) or soft(k + 1):
+                size = np.linalg.norm(b - a)
+                way = [(p[j + 1] - p[j - 1]) / np.linalg.norm(p[j + 1] - p[j - 1]) * size if soft(j) else b - a for j in (k, k + 1)]
+                for t in np.linspace(0, 1, 8)[1:-1]:
+                    q = (2 * t ** 3 - 3 * t ** 2 + 1) * a + (t ** 3 - 2 * t ** 2 + t) * way[0] + (3 * t ** 2 - 2 * t ** 3) * b + (t ** 3 - t ** 2) * way[1]
+                    out.append((max(0.001, q[0]), q[1]))
+            out.append(tuple(b))
+        turned(cx, cy, out, key, max(n, 64) if n > 16 else n, *more, **kw)
+    return go
+
+
+def ball(z, x, y, h, r, key, flat=(1, 1, 1), n=72):
     t, q = np.linspace(0, math.pi, n // 2 + 1), np.linspace(0, 2 * math.pi, n + 1)[:-1]
     z.at()
     v = [(x + r * flat[0] * math.sin(a) * math.cos(b), y + r * flat[1] * math.sin(a) * math.sin(b), h + r * flat[2] * math.cos(a)) for a in t for b in q]
@@ -305,7 +328,7 @@ def study(z, view):
         x = b - 0.42 if side < 0 else a + 0.42
         z.at(x, -0.6, top)
         z.turned(0, 0, [(0.24, 0), (0.24, 0.04), (0.02, 0.05), (0.02, 1.55)], "black", 28)
-        z.rod((-0.15 * -side, 0, 1.42), (side * 0.85, -0.1, 1.46), 0.018, "black", 10)
+        z.rod((-0.15 * side, 0.02, 1.42), (side * 0.85, -0.1, 1.46), 0.018, "black", 10)
         z.turned(side * 0.85, -0.1, [(0.13, 1.34), (0.13, 1.56), (0.001, 1.56)], "black", 24, caps=False)
         z.turned(side * 0.85, -0.1, [(0.001, 1.345), (0.115, 1.345)], "spot", 20, caps=False)
         z.at()
@@ -614,6 +637,7 @@ if __name__ == "__main__":
     tint("oak", (1.80, 2.45, 2.95))                                                              # the browner walnut of the reference pictures
     tint("rugk", (0.80, 0.79, 0.77), 0.35)
     z = Zone("Children's room")
+    z.turned = rounded(z.turned)
     z.remap = {"gold": "black", "veneer": "oak", "calacatta": "white"}
     shell(z, view)
     curtains(z, view)

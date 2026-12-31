@@ -1,5 +1,5 @@
 """First-floor living area: the sofa wall finished with raised arch mouldings, globe wall lights and one large picture.
-python living_room.py OUT.png WIDTH SAMPLES [--garden | --tv | --corner 1..7] [--option 1|2] [--art PICTURE.png] [--crop L B R T] [--brown] [--plain] [--paper WALLPAPER.png] [--cranes CRANES.png] [--save FILE.blend]
+python living_room.py OUT.png WIDTH SAMPLES [--garden | --tv | --corner 1..7] [--option 1|2] [--art PICTURE.png] [--crop L B R T] [--maroon] [--brown] [--plain] [--paper WALLPAPER.png] [--cranes CRANES.png] [--save FILE.blend]
 Views: the sofa wall, the planters and dining table (--garden), the TV wall (--tv); --brown is the second colour scheme.
 
 Sizes were read from the site photo and checked against the plan. X runs along the sofa wall from the children's-room corner,
@@ -38,6 +38,7 @@ TRAY, RING = (2.6, -16.6, 25.0, -4.4, 2.1), (4.0, -15.2, 23.6, -5.8, 1.8)
 MADE = os.path.join(os.environ.get("TMPDIR", "/tmp"), "living_room_maps")
 
 BROWN = "--brown" in sys.argv               # second colour scheme: brown sofas, oak veneer, coffee laminate, picture in earth tones
+MUSTARD = "--maroon" not in sys.argv          # the one accent colour: carved wall, crane panels, cushions, TV arch
 SOFA = (0.55, 0.465, 0.365) if BROWN else (0.455, 0.545, 0.365)
 HILLS = (((226, 176, 156), (238, 212, 192)), ((46, 124, 128), (128, 178, 172)), ((222, 164, 62), (236, 200, 132)), ((190, 84, 52), (222, 146, 112)), ((30, 54, 88), (74, 104, 136))) if BROWN else \
         (((190, 204, 164), (216, 218, 192)), ((156, 178, 126), (200, 208, 170)), ((108, 134, 88), (166, 184, 134)), ((184, 158, 118), (212, 196, 164)), ((58, 82, 56), (112, 136, 92)))
@@ -50,7 +51,7 @@ LOOKS = {
     "ochre": ((0.403, 0.169, 0.022), 0.62, 0, None, 1, "linen_n", {}), "burnt": ((0.331, 0.083, 0.016), 0.62, 0, None, 1, "linen_n", {}), "terra": ((0.187, 0.045, 0.023), 0.66, 0, None, 1, "linen_n", {}),
     "ink": ((0.022, 0.021, 0.021), 0.5, 0, None, 1, "linen_n", {}), "leafg": ((0.061, 0.108, 0.043), 0.62, 0, None, 1, "linen_n", {}), "bone": ((0.62, 0.56, 0.46), 0.6, 0, None, 1, "linen_n", {}),
     "taupe": ((0.166, 0.119, 0.083), 0.64, 0, None, 1, "linen_n", {}), "sand": ((0.288, 0.22, 0.148), 0.62, 0, None, 1, "linen_n", {}), "silver": ((0.74, 0.66, 0.55), 0.30, 0.55),
-    "wine": ((0.112, 0.018, 0.023), 0.62), "v_wine": ((0.105, 0.016, 0.021), 0.75, 0, None, 1, "velvet_n", dict(sheen=0.5)),
+    "beige": ((0.47, 0.385, 0.285), 0.5), "accent": ((0.280, 0.139, 0.034) if MUSTARD else (0.112, 0.018, 0.023), 0.62), "v_accent": ((0.280, 0.134, 0.028) if MUSTARD else (0.105, 0.016, 0.021), 0.75, 0, None, 1, "velvet_n", dict(sheen=0.5)),
     "halo": ((1.0, 0.74, 0.46), 1, 0, None, 1, None, dict(glow=7)),
     "wall": ((0.505, 0.458, 0.398), 0.85), "mould": ((0.515, 0.468, 0.408), 0.7), "ceil": ((0.585, 0.545, 0.485), 0.9),
     "groove": ((0.16, 0.14, 0.12), 0.8), "blackm": ((0.012, 0.011, 0.010), 0.38, 0.3), "stoneb": ((0.022, 0.020, 0.019), 0.55),
@@ -301,7 +302,7 @@ def wall_light(b, sc, x, at=(), out=lambda x, d, h: (x, -d, h)):
         lamp(sc, "POINT", out(x, 0.5, h), 4.2, (1, 0.82, 0.62), 0.07)
 
 
-def carved(b, x0, x1, z0, z1, at=(), key="wine", step=0.0125):
+def carved(b, x0, x1, z0, z1, at=(), key="accent", step=0.0125):
     """Carved accent panels in one deep colour: four staggered strips of reeds, plain capsules and climbing peonies, as a real relief."""
     nx, nz = round((x1 - x0) / step) + 1, round((z1 - z0) / step) + 1
     X, Z = np.meshgrid(np.linspace(0, x1 - x0, nx), np.linspace(0, z1 - z0, nz))
@@ -416,7 +417,7 @@ def crane_panels(b, sc, cx, low, tall=4.95, out=0.05, thick=0.12):
         ring = [[(x + g.normal(0, 0.006) + (x - c[0]) * q, -(out + d), h + g.normal(0, 0.006) + (h - c[1]) * q * 0.3) for x, h in place] for d, q in ((thick * 0.55, 0.018), (0.0, 0.0))]
         v = [(x, -(out + thick), h) for x, h in place] + ring[0] + ring[1]
         b.at()
-        b.add(v, [(r * m + i, r * m + (i + 1) % m, (r + 1) * m + (i + 1) % m, (r + 1) * m + i) for r in range(2) for i in range(m)], "wine")
+        b.add(v, [(r * m + i, r * m + (i + 1) % m, (r + 1) * m + (i + 1) % m, (r + 1) * m + i) for r in range(2) for i in range(m)], "accent")
 
 
 def sofa_wall(z, sc):
@@ -522,7 +523,7 @@ def drum(b, x, y, r, z0, z1):
 
 
 def furniture(z, sc):
-    c1, c2 = ("v_wine", "v_gold") if BROWN else ("v_gold", "boucle")
+    c1, c2 = ("v_accent", "v_gold") if BROWN else ("v_gold", "boucle")
     sofa(z, 6.55, -1.72, 7.3, 2.95, "S", cushions=((-2.35, c1, (1.65, 1.35), 0.05, 0.0), (-1.55, "boucle", (1.4, 1.2), -0.06, 0.28)), seed=1)
     sofa(z, 1.65, -7.6, 7.0, 2.95, "E", cushions=((2.2, c1, (1.5, 1.3), -0.05, 0.0), (-2.3, "boucle", (1.45, 1.25), 0.05, 0.0)), seed=40)
     sofa(z, 11.95, -7.0, 6.6, 2.95, "W", cushions=((-2.1, "boucle", (1.5, 1.3), 0.05, 0.0), (2.1, c1, (1.45, 1.25), 0.05, 0.0)), seed=80)
@@ -538,7 +539,7 @@ def furniture(z, sc):
     jar(z, 6.85, -6.2, 1.2, 0.95, True)
     z.soft(6.45, -7.85, 1.2, 7.55, -7.05, 1.33, "cover", 0.012, 2)
     z.box(6.47, -7.83, 1.225, 7.56, -7.07, 1.305, "page")
-    z.soft(6.55, -7.77, 1.33, 7.45, -7.13, 1.43, "v_rust" if BROWN else "v_emerald", 0.012, 2)
+    z.soft(6.55, -7.77, 1.33, 7.45, -7.13, 1.43, ("lam" if MUSTARD else "v_rust") if BROWN else "v_emerald", 0.012, 2)
     z.turned(7.0, -7.45, [(0.001, 1.43), (0.14, 1.43), (0.3, 1.56), (0.36, 1.68), (0.34, 1.68), (0.27, 1.58), (0.001, 1.5)], "bowl", 40, caps=False)
     round_table(z, 1.45, -1.45, 0.78, 1.65, 0.32)
     round_table(z, 11.05, -1.5, 0.78, 1.65, 0.32)
@@ -874,7 +875,7 @@ def tv_wall(z, sc):
     outer = [(ac - ar - 0.13, led)] + arc + [(ac + ar + 0.13, led)]
     n = len(inner)
     z.add([(u, -D - 0.02, h) for q in (outer, inner) for u, h in q] + [(u, -D + 0.02, h) for u, h in outer], [(k, k + 1, n + k + 1, n + k) for k in range(n - 1)] + [(k, k + 1, 2 * n + k + 1, 2 * n + k) for k in range(n - 1)], "gold", True)
-    z.add([(u, -d, h) for d in (D + 0.02, 0.08) for u, h in inner], [(k, k + 1, n + k + 1, n + k) for k in range(n - 1)], "lamc", True)
+    z.add([(u, -d, h) for d in (D + 0.02, 0.08) for u, h in inner], [(k, k + 1, n + k + 1, n + k) for k in range(n - 1)], "accent" if MUSTARD else "lamc", True)
     ring = [(ac + (u - ac) * 0.985, h if h < spring else spring + (h - spring) * 0.985) for u, h in inner]
     z.add([(u, -d, h) for d in (0.20, 0.13) for u, h in ring], [(k, k + 1, n + k + 1, n + k) for k in range(n - 1)], "halo")
     m = 16
@@ -884,7 +885,7 @@ def tv_wall(z, sc):
         hi = spring + math.sqrt(max(ar ** 2 - (c - ac) ** 2, 0)) + 0.05
         v += [(c - w * math.cos(math.pi * j / 6), -0.08 - 0.05 * math.sin(math.pi * j / 6), h) for h in (led, hi) for j in range(7)]
         f += [(k + j, k + j + 1, k + j + 8, k + j + 7) for j in range(6)]
-    z.add(v, f, "lamc", True)
+    z.add(v, f, "accent" if MUSTARD else "lamc", True)
     # raised TV board in the sofa colour, floating on light, and the TV
     a, b, lo, hi = 2.3, 9.35, 2.6, 6.65
     board(round_rect(a + 0.05, b - 0.05, lo + 0.05, hi - 0.05, 0.28), D, D + 0.10, "led")
@@ -895,7 +896,7 @@ def tv_wall(z, sc):
     z.soft(c - w / 2, -D - 0.40, y - h / 2, c + w / 2, -D - 0.24, y + h / 2, "blackm", 0.02, 2)
     z.box(c - w / 2 + 0.03, -D - 0.403, y - h / 2 + 0.04, c + w / 2 - 0.03, -D - 0.399, y + h / 2 - 0.03, "screen")
     # open shelves at the left end, lit from under each shelf
-    z.box(0, -0.10, led, s0, 0, top, "lam")
+    z.box(0, -0.10, led, s0, 0, top, "ven" if BROWN else "lam")
     for h in (4.45, 6.3, 8.15):
         z.box(0, -D + 0.02, h - 0.09, s0, -0.10, h, "ven")
         z.box(0, -D + 0.008, h - 0.09, s0, -D + 0.02, h, "gold")
@@ -915,7 +916,7 @@ def tv_wall(z, sc):
     n = 7
     for i in range(n):
         a, b = r + (L - r) * i / n, r + (L - r) * (i + 1) / n
-        z.soft(a + 0.012, -DC - 0.06, 0.55, b - 0.012, -DC + 0.02, 1.70, "ven" if BROWN else "lam", 0.012, 2)
+        z.soft(a + 0.012, -DC - 0.06, 0.55, b - 0.012, -DC + 0.02, 1.70, "beige" if BROWN else "lam", 0.012, 2)
         z.box(a + 0.012, -DC - 0.045, 1.715, b - 0.012, -DC + 0.01, 1.735, "gold")
     # things on show
     z.at()
@@ -1311,8 +1312,8 @@ if __name__ == "__main__":
     add_bevels()
     for k, c in (("ven", (0.85, 1.25, 1.85) if BROWN else (1.15, 1.5, 1.6)), ("ven2", (0.60, 0.90, 1.35)), ("throw", (1.0, 0.88, 0.75)), ("sofa", SOFA), ("boucle", (0.80, 0.75, 0.68)), ("v_gold", (0.62, 0.56, 0.50))):
         tint(k, c)
-    for k in ("wall", "mould", "wine", "ochre", "burnt", "terra", "ink", "leafg", "bone", "taupe", "sand"):
-        plaster(k, 0.07 if k in ("wall", "mould", "wine") else 0.12, 0.0012 if k in ("wall", "mould", "wine") else 0.004)
+    for k in ("wall", "mould", "accent", "ochre", "burnt", "terra", "ink", "leafg", "bone", "taupe", "sand"):
+        plaster(k, 0.07 if k in ("wall", "mould", "accent") else 0.12, 0.0012 if k in ("wall", "mould", "accent") else 0.004)
     bubbles()
     z, soft = Zone("Room"), Zone("Furniture")
     building(z, sc)

@@ -9,24 +9,24 @@ S = 65.4                                                               # page pi
 LEFT, TOP = (1587 - (X1 - X0) * S) / 2, 112
 # name, shade picked from the client's ACP catalogues (or None), text, point on the elevation (x along the frontage, z height, metres)
 WEST = [
-    ("Slab edge bands", "Aludecor SD 6001 Night Grey", "ACP, 4 mm, sand finish. All floors. About 210 sq ft.", (1.05, 10.74)),
+    ("Slab edge bands", ("Asian Paints 8253 Raven Song", "Aludecor SD 6001 Night Grey"), "ACP is 4 mm, sand finish. All floors. About 210 sq ft.", (1.05, 10.74)),
     ("Terracotta jaali", None, "Fired clay blocks about 210 × 210 mm, natural colour, in a slim charcoal metal frame. Not in the catalogues. About 80 sq ft.", (1.72, 9.05)),
     ("Balcony and roof ceilings", "Alutech NW 218 African Walnut", "ACP, 4 mm. Under the slabs, hidden in this view. About SOFFIT sq ft.", (1.25, 6.83)),
     ("Centre panel and entrance gate", "Heights WL 1102 Classic Teak Wood", "Wooden 3D louver, or WPC in this shade. About 80 sq ft, plus 17 on the gate.", (3.45, 5.75)),
     ("Linear LED light", None, "Warm white 3000K in a black profile. One line on each wood panel, four on the compound wall, and under slab edges and steps.", (2.675, 4.55)),
     ("Black granite, polished", None, "Client's own stock. Gate pillars about 140 sq ft, front columns about 125 sq ft.", (0.20, 2.45)),
-    ("Main gate", "Heights HS-802 Glamour Grey", "Aluminium frame and slats, powder coated in this shade. Black handles. About 50 sq ft.", (1.30, 0.95)),
+    ("Main gate", ("Asian Paints 8327 Burnished Grey", "Heights HS-802 Glamour Grey"), "Aluminium frame and slats, coated in this shade. Black handles. About 50 sq ft.", (1.30, 0.95)),
     ("Ramp and steps", None, "Flamed grey granite, black granite edging. Not in the catalogues. Ramp about 95 sq ft, treads about 45 sq ft.", (2.60, -0.22)),
 ]
 EAST = [
-    ("Second-floor end wall and column", "Asian Paints L703 Charcoal", "Exterior texture paint, vertical comb lines. Same as the first-floor room wall. About 40 sq ft.", (8.98, 10.35)),
+    ("Second-floor end wall and column", ("Asian Paints L703 Charcoal", "Heights AN-02 Pacific Grey"), "Texture paint with vertical comb lines, or ACP. Same codes as the first floor. About 40 sq ft.", (8.98, 10.35)),
     ("Wood strip", "Heights WL 1102 Classic Teak Wood", "Same as the centre panel. About 26 sq ft.", (9.62, 9.75)),
-    ("Main walls", "Asian Paints 0302 Beige-N", "Exterior paint with fine panel grooves. About 490 sq ft, with the ground-floor bay.", (8.00, 8.95)),
-    ("Railings", "Heights HS-802 Glamour Grey", "Existing railings kept, painted to match this shade.", (9.02, 7.93)),
-    ("First-floor room wall", "Asian Paints L703 Charcoal", "Exterior texture paint, vertical comb lines. Same as the second-floor end wall. About 100 sq ft.", (9.85, 5.45)),
+    ("Main walls", ("Asian Paints 0302 Beige-N", "Alutech SS 902 Desert Sand"), "Exterior paint with fine panel grooves, or ACP. About 490 sq ft, with the ground-floor bay.", (8.00, 8.95)),
+    ("Railings", ("Asian Paints 8327 Burnished Grey", "Heights HS-802 Glamour Grey"), "Existing railings kept and painted. ACP code is for colour matching only.", (9.02, 7.93)),
+    ("First-floor room wall", ("Asian Paints L703 Charcoal", "Heights AN-02 Pacific Grey"), "Texture paint with vertical comb lines, or ACP. Same codes as the second floor. About 100 sq ft.", (9.85, 5.45)),
     ("Windows", None, "Black aluminium sliding frames with clear glass, in the existing openings.", (7.85, 4.75)),
     ("Hanging creepers", None, "On the jaali, balconies and compound wall. Planter boxes with a drain and drip line.", (9.55, 1.85)),
-    ("Compound wall", "Heights AN-03 Carbon Slate Grey", "Matt outdoor tile in this shade, up to pillar height. About 72 sq ft.", (8.95, 0.75)),
+    ("Compound wall", ("Asian Paints L703 Charcoal", "Heights AN-03 Carbon Slate Grey"), "Matt outdoor tile matched to these codes, up to pillar height. About 72 sq ft.", (8.95, 0.75)),
 ]
 
 
@@ -41,10 +41,11 @@ for items, tx, a, b in ((WEST, 38, 332, 368), (EAST, 1262, 1252, 1218)):
         y = 124 + i * 111
         x, z = page(*at)
         chip = ""
-        if shade:
-            brand, code = ("Asian Paints", shade[13:]) if shade.startswith("Asian Paints") else shade.split(" ", 1)
-            data = base64.b64encode(open(f"{sys.argv[3]}/{shade.replace(' ', '_')}.png", "rb").read()).decode()
-            chip = f'<p class="c"><i style="background-image:url(data:image/png;base64,{data})"></i><span>{brand}<br><b>{code}</b></span></p>'
+        for one in (shade,) if isinstance(shade, str) else shade or ():
+            kind = "Paint" if one.startswith("Asian Paints") else "ACP"
+            brand, code = ("Asian Paints", one[13:]) if kind == "Paint" else one.split(" ", 1)
+            data = base64.b64encode(open(f"{sys.argv[3]}/{one.replace(' ', '_')}.png", "rb").read()).decode()
+            chip += f'<p class="c"><i style="background-image:url(data:image/png;base64,{data})"></i><span><em>{kind}</em>{brand} <b>{code}</b></span></p>'
         text += f'<div style="left:{tx}px;top:{y}px"><h2>{name}</h2>{chip}<p>{words.replace("SOFFIT", soffit).replace(" sq ft", "&nbsp;sq&nbsp;ft").replace("25 cm", "25&nbsp;cm")}</p></div>'
         d = f"M{a} {y + 10} H{b} L{x:.1f} {z:.1f}"
         lines += f'<path d="{d}" stroke="#f4f1eb" stroke-width="4"/><path d="{d}" stroke="#a8431f" stroke-width="1.5"/><circle cx="{x:.1f}" cy="{z:.1f}" r="6" fill="#a8431f" stroke="#fff" stroke-width="2"/>'
@@ -60,10 +61,11 @@ img, svg {{ position: absolute; display: block }}
 div {{ position: absolute; width: 287px }}
 h2 {{ font-size: 16.5px; line-height: 1.25 }}
 div p {{ font-size: 13px; line-height: 1.38; color: #554f48; margin-top: 4px }}
-div p.c {{ display: flex; gap: 9px; align-items: center; color: #a8431f; line-height: 1.22; margin-top: 5px }}
-.c i {{ width: 46px; height: 32px; background-size: cover; border: 1px solid #bdb5a9; flex: none }}
+div p.c {{ display: flex; gap: 7px; align-items: center; color: #a8431f; line-height: 18px; margin-top: 3px; white-space: nowrap; font-size: 12.5px }}
+em {{ font-style: normal; display: inline-block; width: 36px; color: #554f48 }}
+.c i {{ width: 28px; height: 18px; background-size: cover; border: 1px solid #bdb5a9; flex: none }}
 footer {{ position: absolute; left: 38px; right: 38px; top: 1052px; border-top: 1px solid #cfc8bd; padding-top: 11px; font-size: 12.5px; line-height: 1.45; color: #554f48 }}
-</style><body><h1>Front elevation: material key</h1><p class="sub">Frontage 34'-4½" (10.48 m). ACP shades from the Heights Vol. 4, Alutech 2026 and Aludecor Sand &amp; Rustic catalogues. Street tree and neighbours hidden.</p>
+</style><body><h1>Front elevation: material key</h1><p class="sub">Frontage 34'-4½" (10.48 m). Two shade options where both suit: Asian Paints, or ACP from the Heights, Alutech and Aludecor catalogues. Tree and neighbours hidden.</p>
 <img src="data:image/png;base64,{img}" alt="" style="left:{LEFT}px;top:{TOP}px;width:{(X1 - X0) * S}px;height:{(Z1 - Z0) * S}px">
 <svg width="1587" height="1122" fill="none" stroke-linejoin="round" style="left:0;top:0"><path d="M{gx} {gy} H{gx + (X1 - X0) * S}" stroke="#8d857a" stroke-width="1.5"/>{lines}</svg>{text}
 <footer>Areas are approximate, measured from the 3D model for the faces seen from the road and their returns. The long side wall is not included. No wastage added; measure on site before ordering. Building heights were worked out from site photographs. Shades were matched on screen, so approve real samples and a paint patch on site before ordering.</footer></body></html>""")

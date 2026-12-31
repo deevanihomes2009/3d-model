@@ -8,14 +8,15 @@ Units are metres. x runs left to right along the 34'-4 1/2" frontage, y runs int
 plans; heights and as-built offsets were measured from site photographs.
 """
 import math
+import os
 import random
 
-import bmesh
 import bpy
+import bmesh  # after bpy, which provides it outside Blender
 from mathutils import Matrix, Vector
 
 SCENE = "Villa Elevation"
-MOOD = globals().get("MOOD", "day")  # "day" or "dusk"
+MOOD = globals().get("MOOD") or os.environ.get("VILLA_MOOD", "day")  # "day" or "dusk"
 
 # As-built geometry
 W = 10.4775                       # frontage
@@ -26,6 +27,7 @@ GATE_Y, ROAD_Z = -3.05, -0.53
 PIERS = ((3.65, 4.75), (5.90, 7.03), (10.10, 10.4775))
 PIER_H, LOW_WALL_H = 1.87, 0.72
 RAIL_H = 0.70
+CROWN = 1.55                       # how full the neem is drawn
 
 random.seed(11)
 
@@ -34,7 +36,8 @@ random.seed(11)
 def new_scene():
     old = bpy.data.scenes.get(SCENE)
     scene = bpy.data.scenes.new(SCENE + " (building)")
-    bpy.context.window.scene = scene
+    if bpy.context.window:
+        bpy.context.window.scene = scene
     if old:
         for ob in list(old.collection.all_objects):
             bpy.data.objects.remove(ob, do_unlink=True)
@@ -523,12 +526,12 @@ def structure():
     for z0, z1 in ((Z1B, Z1B + 0.2), (Z2B, Z2B + 0.2)):
         base = [(x, y, z0) for x, y in slab_outline()[1:-1]] + [(W, deep, z0), (0, deep, z0)]
         p.prism(base, (0, 0, z1 - z0), "white")
-    p.prism([(0, -PT, Z3B), (XS, -PT, Z3B), (XS, 5, Z3B), (0, 5, Z3B)], (0, 0, 0.2), "white")
+    p.prism([(0, -PT, Z3B), (XS, -PT, Z3B), (XS, 5, Z3B), (4.6, 5, Z3B), (4.6, 0.2, Z3B), (0, 0.2, Z3B)], (0, 0, 0.2), "white")   # open sky behind the beam
     p.done()
 
     # Slab-edge upstands behind the cladding, black granite coping, charcoal ACP cassettes.
     p, c = Part("Slab edge upstands and coping"), Part("ACP fascia bands")
-    roof = [(0, 5), (0, -PT), (XS, -PT), (XS, 5)]
+    roof = [(0, 0.2), (0, -PT), (XS, -PT), (XS, 5)]
     for pts, z0, z1 in ((slab_outline(), Z1B, Z1T), (slab_outline(), Z2B, Z2T), (roof, Z3B, Z3T)):
         for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
             d = Vector((xb - xa, yb - ya, 0)).normalized()
@@ -564,8 +567,10 @@ def ground_floor():
     for y in (4.9, 9.0):
         p.box((0.2, y, Z1B - 0.32), (W, y + 0.3, Z1B), "white")
     p.box((0.2, 14.8, 0), (W, 15, 2.2), "inside")
-    p.box((6.3, 4.1, 0), (W - 0.2, 4.2, Z1B), "inside")   # rooms beyond the open bay
-    p.box((6.2, 1.55, 0), (6.34, 13, Z1B), "inside")
+    p.box((6.3, 5.6, 0), (W - 0.2, 5.7, Z1B), "inside")   # rooms beyond the open bay
+    p.box((6.2, 5.2, 0), (6.34, 13, Z1B), "inside")
+    p.box((6.20, 0.6, Z1B - 0.3), (6.52, 4.9, Z1B), "white")
+    p.box((6.18, 4.9, 0), (6.55, 5.3, Z1B), "white")
     for y in (1.6, 2.5, 6.0, 7.2):
         p.box((0.9, y, Z1B - 0.03), (5.6, y + 0.05, Z1B - 0.005), "cove")
     p.done()
@@ -581,10 +586,9 @@ def ground_floor():
     # Right-hand bay: left open to the front, with light grooved walls.
     p = Part("Open right bay")
     p.box((W - 0.2, -PR + 0.2, 0), (W - 0.02, 0, LOW_WALL_H + 0.73), "tile_dark")
-    p.box((6.34, 1.95, 0), (W - 0.2, 2.05, Z1B), "inside")
-    grooved(p, 6.36, W - 0.2, 0.0, Z1B, 1.95)
+    grooved(p, 6.56, W - 0.2, 0.0, Z1B, 5.6)
     p.done()
-    light("Right bay light", "AREA", (8.4, 0.9, 3.2), 150 if NIGHT else 55, aim=(8.4, 0.9, 0), size=2.0)
+    light("Right bay light", "AREA", (8.4, 3.6, 3.2), 190 if NIGHT else 90, aim=(8.4, 4.4, 0), size=2.4)
     light("Stilt light", "AREA", (3.2, 3.0, 3.1), 190 if NIGHT else 70, (1.0, 0.84, 0.66), aim=(3.2, 3, 0), size=3.0)
     light("Stilt light rear", "AREA", (3.2, 9.0, 3.1), 150 if NIGHT else 60, (1.0, 0.84, 0.66), aim=(3.2, 9, 0), size=3.0)
 
@@ -743,7 +747,7 @@ def railings():
     z = Z2T + 0.005
     railing("Railing - terrace", [(i, -0.24), (i, -PL + i), (XB0 + i, -PL + i), (XB0 + i, -PB + i), (XR0 + i, -PB + i),
                                   (XR0 + i, -PR + i), (W - i, -PR + i), (W - i, -0.02)], z)
-    railing("Railing - roof", [(i, 4.9), (i, -PT + i), (XS - i, -PT + i), (XS - i, 4.9)], Z3T + 0.005)
+    railing("Railing - roof", [(i, 0.15), (i, -PT + i), (XS - i, -PT + i), (XS - i, 4.9)], Z3T + 0.005)
 
 
 # --- compound wall, gates, steps -------------------------------------------
@@ -963,7 +967,7 @@ def neem_tree():
              ((5.0, y, 11.0), (0.9, 0.9, 0.7), 26), ((4.4, y - .2, 10.2), (0.8, 0.8, 0.7), 16), ((3.8, y, 12.2), (1.1, 0.9, 0.5), 22)]
     leaves = Part("Neem - foliage", TREE)
     for c, r, count in zones:
-        for _ in range(int(count * 1.55)):
+        for _ in range(int(count * CROWN)):
             v = Vector((random.gauss(0, 1), random.gauss(0, 1), random.gauss(0, 1))).normalized() * random.random() ** 0.4
             tip = Vector(c) + Vector((v.x * r[0], v.y * r[1], v.z * r[2]))
             root = min(spine, key=lambda s: (s - tip).length + 0.5 * max(0, s.z - tip.z))
@@ -1221,20 +1225,25 @@ def cameras():
     scene.view_settings.exposure = 0.0 if MOOD == "day" else 0.75
 
 
-structure()
-ground_floor()
-feature_block()
-first_floor()
-terrace_floor()
-railings()
-compound()
-gate("Parking gate - left leaf", 0.38, 2.0, 1)
-gate("Parking gate - right leaf", 2.01, 3.63, -1)
-gate("Entrance gate", 4.77, 5.88, 1)
-approach()
-planting()
-surroundings()
-sky_and_sun()
-cameras()
-DOWNLIGHTS.done()
-print("Built", SCENE, "-", MOOD, "-", len(scene.objects), "objects")
+def build():
+    structure()
+    ground_floor()
+    feature_block()
+    first_floor()
+    terrace_floor()
+    railings()
+    compound()
+    gate("Parking gate - left leaf", 0.38, 2.0, 1)
+    gate("Parking gate - right leaf", 2.01, 3.63, -1)
+    gate("Entrance gate", 4.77, 5.88, 1)
+    approach()
+    planting()
+    surroundings()
+    sky_and_sun()
+    cameras()
+    DOWNLIGHTS.done()
+    print("Built", SCENE, "-", MOOD, "-", len(scene.objects), "objects")
+
+
+if __name__ == "__main__":
+    build()

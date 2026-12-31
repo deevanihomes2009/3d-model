@@ -478,6 +478,9 @@ def wardrobe(z):
         if i != niche:
             z.box(WX + 0.08, y1 + i * s, 0.28, BACK, y1 + (i + 1) * s, top, "stone")
     z.box(WX + 0.16, y1 + 0.04, 0, BACK, y0, 0.28, "stone")
+    for i in range(1, n):
+        if niche is None or i not in (niche, niche + 1):
+            z.box(WX + 0.074, y1 + i * s - 0.02, 0.29, WX + 0.084, y1 + i * s + 0.02, top - 0.02, "black")      # dark joint behind the doors
     z.box(WX + 0.1, y1, top, BACK, y0, LOW, "ceil")
     z.box(WX - 0.005, y1 - 0.07, 0, BACK, y1, top, skin)                                             # finished end panel, seen from the entry
 

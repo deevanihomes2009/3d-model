@@ -1,5 +1,5 @@
 """First-floor living area: the sofa wall finished with raised arch mouldings, globe wall lights and one large picture.
-python living_room.py OUT.png WIDTH SAMPLES [--garden | --tv | --corner 1..5] [--brown] [--plain] [--paper WALLPAPER.png] [--save FILE.blend]
+python living_room.py OUT.png WIDTH SAMPLES [--garden | --tv | --corner 1..6] [--brown] [--plain] [--paper WALLPAPER.png] [--save FILE.blend]
 Views: the sofa wall, the planters and dining table (--garden), the TV wall (--tv); --brown is the second colour scheme.
 
 Sizes were read from the site photo and checked against the plan. X runs along the sofa wall from the children's-room corner,
@@ -13,7 +13,7 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageFilter
 from site_room import FT, add_bevels, bpy, finish, lamp, lux, match_camera, render, start
 from luxury import Zone, pillow, place, puff
 from mathutils.geometry import tessellate_polygon
@@ -24,6 +24,7 @@ LONG, DEEP = 27.0, 19.625
 COL, OUT = (END - 2.0, END), 0.13           # RCC column closing the sofa wall, 2'-0" wide on the plan, and how far its finish stands out
 CUT = (sum(COL) / 2, LONG)                  # cut-out in the slab, 3'-0" deep: as built it runs from the middle of that column to the bedroom wall (14'-4 1/2"; the plan draws 7'-7 1/2"), open to daylight above
 ROOF = 21.5
+PANEL = 4.4                                  # width of the carved accent panels on the side-sofa wall
 PAPER = os.path.abspath(sys.argv[sys.argv.index("--paper") + 1]) if "--paper" in sys.argv else None      # wallpaper chosen for the side-sofa wall, see wallpaper.py
 KIT = (23.2, 26.6, 8.0)                    # opening towards the kitchen in the TV wall: from, to, height
 TRAY, RING = (2.6, -16.6, 25.0, -4.4, 2.1), (4.0, -15.2, 23.6, -5.8, 1.8)
@@ -38,6 +39,7 @@ LOOKS = {
     "ven": ((1, 1, 1), 0.34, 0, "walnut", 1.25, "walnut_n", dict(coat=0.25)),
     "emperador": ((1, 1, 1), 0.10, 0, "emperador", 2.2, None, dict(coat=0.4)), "champ": ((0.80, 0.71, 0.57), 0.38, 0.12),
     "shine": ((0.80, 0.62, 0.40), 0.05, 1), "clear": ((0.90, 0.86, 0.80), 0.02, 0, None, 1, None, dict(alpha=0.10)),
+    "wine": ((0.112, 0.018, 0.023), 0.62), "v_wine": ((0.105, 0.016, 0.021), 0.75, 0, None, 1, "velvet_n", dict(sheen=0.5)),
     "halo": ((1.0, 0.74, 0.46), 1, 0, None, 1, None, dict(glow=7)),
     "wall": ((0.565, 0.515, 0.455), 0.72), "mould": ((0.575, 0.525, 0.465), 0.5), "ceil": ((0.67, 0.63, 0.575), 0.85),
     "groove": ((0.16, 0.14, 0.12), 0.8), "blackm": ((0.012, 0.011, 0.010), 0.38, 0.3), "stoneb": ((0.022, 0.020, 0.019), 0.55),
@@ -76,13 +78,13 @@ def noise(h, w, power, rng):
 
 
 def maps():
-    """Our own two-colour painting, the ginkgo wallpaper and the carved rug."""
+    """Our own two-colour painting and the carved rug."""
     os.makedirs(MADE, exist_ok=True)
     rng = np.random.default_rng(4)
     # painting in two colours only: ivory and one deep shade, wide flowing ribbons with a brushed edge
     w, h = 1100, 1600
     yy, xx = np.mgrid[0:h, 0:w] / w
-    deep, pale = np.array((22, 74, 78.0) if BROWN else (74, 104, 58.0)), np.array((234, 224, 204.0))
+    deep, pale = np.array((80, 26, 30.0) if BROWN else (74, 104, 58.0)), np.array((234, 224, 204.0))
     slow, brush = noise(h, w, 2.4, rng), noise(h, w, 1.2, rng)
     u = 1.15 * np.hypot(xx - 1.12, yy - 0.10) + 0.36 * np.sin(2.6 * yy + 1.1 * xx + 0.4) + 0.045 * slow
     f = np.sin(6.1 * u - 0.5) + 0.17 * np.sin(17 * u + 3 * xx)
@@ -90,39 +92,6 @@ def maps():
     comb = np.sin(190 * u + 1.6 * brush) * 0.5 + 0.5                                       # marks of a wide brush following the ribbons
     a = pale * (1 + 0.035 * brush + 0.03 * comb)[..., None] * (1 - k) + deep * (1 + 0.16 * brush + 0.22 * comb)[..., None] * k
     Image.fromarray(a.clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7)).save(f"{MADE}/art.png")
-    # wallpaper for the side-sofa wall, 12'-9" x 9'-6": ginkgo leaves drifting across silk in beige, bronze and gold
-    w, h = 3060, 2280
-    silk = noise(h, w, 0.5, rng)
-    cloud = noise(h, w, 2.2, rng)
-    yy, xx = np.mgrid[0:h, 0:w] / h
-    base = np.array((214, 198, 172.0)) * (1 + 0.055 * cloud + 0.018 * silk + 0.02 * np.sin(yy * 2280 * 1.1))[..., None]
-    im = Image.fromarray(base.clip(0, 255).astype(np.uint8)).convert("RGBA").resize((w * 2, h * 2))
-    tones = ((200, 178, 146), (184, 156, 120), (150, 116, 84), (228, 214, 190), (222, 206, 178), (194, 154, 98), (122, 90, 64)) if BROWN else ((196, 190, 150), (164, 172, 124), (124, 140, 92), (226, 220, 192), (184, 150, 88), (150, 160, 112))
-    line = (176, 128, 58)
-    for q in range(150):
-        x, y = rng.uniform(0, 1.342), rng.uniform(0, 1)
-        keep = np.clip(1.15 - 1.75 * abs((y - 0.92) + 0.62 * x), 0.06, 1)                    # a loose diagonal drift, thin towards the edges
-        if rng.uniform() > keep:
-            continue
-        R, turn = rng.uniform(0.05, 0.135) * h * 2, rng.uniform(-math.pi, math.pi)
-        c, z0 = tones[rng.integers(len(tones))], np.array((x * h * 2, y * h * 2))
-        th = np.linspace(-1.35, 1.35, 120)
-        rr = R * (1 - 0.42 * np.exp(-(th / 0.055) ** 2) - 0.24 * np.abs(th / 1.35) ** 5 + 0.022 * np.sin(23 * th + q) + 0.02 * np.sin(9 * th + 2 * q))
-        pt = lambda ang, r: (z0[0] + r * math.sin(ang + turn), z0[1] - r * math.cos(ang + turn))
-        n = int(R * 1.05)
-        x0, y0 = int(z0[0]) - n, int(z0[1]) - n
-        tile = Image.new("RGBA", (2 * n, 2 * n))
-        d = ImageDraw.Draw(tile)
-        P = [(p[0] - x0, p[1] - y0) for p in [tuple(z0)] + [pt(a1, r1) for a1, r1 in zip(th, rr)]]
-        d.polygon(P, fill=(*c, 225 if q % 4 else 120))
-        for a1, r1 in list(zip(th, rr))[2:-2:3]:
-            g = pt(a1, r1 * 0.97)
-            d.line((z0[0] - x0, z0[1] - y0, g[0] - x0, g[1] - y0), fill=(*(line if q % 3 == 0 else tuple(int(v * 0.86) for v in c)), 200), width=3)
-        d.line(P + [P[0]], fill=(*line, 255), width=6 if q % 2 else 4)
-        im.alpha_composite(tile, (max(x0, 0), max(y0, 0)), (max(-x0, 0), max(-y0, 0)))
-        s1 = [pt(math.pi + 0.35 * v, R * 0.95 * v) for v in np.linspace(0, 1, 14)]
-        ImageDraw.Draw(im).line(s1, fill=(*line, 255), width=7)
-    im.convert("RGB").resize((w, h), Image.LANCZOS).save(f"{MADE}/paper.png")
     # rug 9' x 10': ribs that sweep round quarter circles, straight ribs in the spare corner
     s = 200
     w, h = 9 * s, 10 * s
@@ -288,15 +257,102 @@ def ball(b, x, y, z, r, key, n=28):
     b.turned(x, y, [(max(r * math.sin(a), 1e-4), z - r * math.cos(a)) for a in np.linspace(0, math.pi, n // 2)], key, n, caps=False)
 
 
-def wall_light(b, sc, x):
-    b.at()
+def wall_light(b, sc, x, at=(), out=lambda x, d, h: (x, -d, h)):
+    b.at(*at)
     b.rod((x, -0.24, 3.55), (x, -0.24, 7.35), 0.026, "bronze", 12)
     b.rod((x, -0.24, 4.05), (x, 0, 4.05), 0.022, "bronze", 10)
     b.rod((x, -0.05, 4.05), (x, 0, 4.05), 0.1, "bronze", 24)
     b.rod((x, -0.052, 4.05), (x, -0.049, 4.05), 0.1, "bronze", 24)
     for h in (6.85, 5.9):
         ball(b, x, -0.24, h, 0.235, "opal")
-        lamp(sc, "POINT", (x, -0.5, h), 4.2, (1, 0.82, 0.62), 0.07)
+        lamp(sc, "POINT", out(x, 0.5, h), 4.2, (1, 0.82, 0.62), 0.07)
+
+
+def carved(b, x0, x1, z0, z1, at=(), key="wine", step=0.0125):
+    """Carved accent panels in one deep colour: four staggered strips of reeds, plain capsules and climbing peonies, as a real relief."""
+    nx, nz = round((x1 - x0) / step) + 1, round((z1 - z0) / step) + 1
+    X, Z = np.meshgrid(np.linspace(0, x1 - x0, nx), np.linspace(0, z1 - z0, nz))
+    H = np.full(X.shape, 0.055)
+
+    def local(cx, cz, ang):
+        dx, dz = X - cx, Z - cz
+        return dx * math.cos(ang) + dz * math.sin(ang), -dx * math.sin(ang) + dz * math.cos(ang)
+
+    def leaf(H, cx, cz, L, W, ang, lift=0.0):
+        u, v = local(cx, cz, ang)
+        t = (u / L).clip(0, 1)
+        w = W * np.sin(math.pi * t ** 0.8) ** 0.8 * (1 + 0.05 * np.sin(40 * t)) + 1e-6
+        q = np.abs(v) / w
+        h = 0.030 + lift + 0.030 * (1 - q ** 2) - 0.013 * np.exp(-(v / 0.010) ** 2) + 0.0035 * np.sin((u / L * 9 + 1.6 * q) * 2 * math.pi)
+        return np.where((u > 0) & (u < L) & (q < 1), h, H)
+
+    def peony(H, cx, cz, R, seed):
+        g = np.random.default_rng(seed)
+        for k, (r, n, base) in enumerate(((1.0, 8, 0.030), (0.80, 7, 0.046), (0.58, 6, 0.060), (0.36, 5, 0.072), (0.20, 3, 0.080))):
+            for i in range(n):
+                a = 2 * math.pi * (i + 0.37 * k) / n + g.normal(0, 0.10)
+                u, v = local(cx, cz, a)
+                L, W = R * r * g.uniform(0.92, 1.06), R * r * 2.5 / n
+                t = u / L
+                edge = 1 + 0.05 * np.sin(v / W * 7 + i) + 0.03 * np.sin(v / W * 15 + k)
+                q = (np.abs((t - 0.52) / (0.48 * edge)).clip(0, 9) ** 2.4 + np.abs(v / W) ** 2.4)
+                h = base + 0.020 * t.clip(0, 1) ** 1.5 + 0.007 * (1 - (v / W) ** 2) + 0.0030 * np.sin(v / W * 13) * t.clip(0, 1) + 0.0025 * (i % 2)
+                H = np.where(q < 1, h, H)
+        d = np.hypot(X - cx, Z - cz)
+        return np.where(d < 0.07 * R / 0.3, 0.100 + 0.004 * np.sin(70 * (X - cx)) * np.sin(70 * (Z - cz)), H)
+
+    def stem(H, pts, w=0.017):
+        for (ax, az), (cx, cz) in zip(pts, pts[1:]):
+            L = math.hypot(cx - ax, cz - az)
+            t = (((X - ax) * (cx - ax) + (Z - az) * (cz - az)) / L ** 2).clip(0, 1)
+            d = np.hypot(X - ax - t * (cx - ax), Z - az - t * (cz - az))
+            H = np.where(d < w, np.maximum(H, 0.034 + 0.022 * np.sqrt((1 - (d / w) ** 2).clip(0, 1))), H)
+        return H
+
+    w, top = (x1 - x0) / 4, z1 - z0
+    big = w / 0.825
+    # strip, from, to, kind, round at the bottom, round at the top
+    parts = [(0, 0, 5.15, "flower", 1, 1), (0, 5.15, top, "reeds", 1, 0), (1, 0, 5.75, "reeds", 0, 1), (1, 5.75, top, "plain", 1, 0),
+             (2, 0, 2.05, "plain", 0, 1), (2, 2.05, 7.35, "flower", 1, 1), (2, 7.35, top, "plain", 1, 0), (3, 0, 3.95, "flower", 0, 1), (3, 3.95, top, "plain", 1, 1)]
+    for col, lo, hi, kind, rb, rt in parts:
+        cx, r = (col + 0.5) * w, w / 2 - 0.075
+        a, c = (lo + 0.075 + r if rb else lo - 1), (hi - 0.075 - r if rt else hi + 1)
+        d = r - np.hypot(X - cx, Z - Z.clip(a, c))                                       # distance in from the capsule's edge
+        cell = (X >= col * w) & (X <= (col + 1) * w) & (Z >= lo) & (Z <= hi)
+        rim = np.exp(-((d + 0.012) / 0.016) ** 2) * 0.014
+        if kind == "reeds":
+            inner = 0.022 + 0.040 * np.abs(np.sin(math.pi * (X - cx + r) / (2 * r / 9)))
+        elif kind == "plain":
+            inner = np.full(X.shape, 0.026)
+        else:
+            F = np.full(X.shape, 0.024)
+            g = np.random.default_rng(col * 7 + 3)
+            z0f, z1f = max(lo, 0) + 0.35, hi - 0.35
+            path = [(cx + 0.09 * math.sin(2.4 * (t - z0f) + col), t) for t in np.linspace(z0f, z1f, 40)]
+            F = stem(F, path)
+            n = round((z1f - z0f) / (0.42 * big))
+            for i in range(n):                                                          # leaves alternate along the stem
+                px, pz = path[int(39 * (i + 0.3) / n)]
+                side = 1 if i % 2 else -1
+                F = leaf(F, px, pz, big * g.uniform(0.40, 0.50), 0.115 * big, math.pi / 2 - side * g.uniform(0.55, 0.95), 0.004 * (i % 3))
+            for i, f in enumerate((0.30, 0.68) if hi - lo > 4.5 else (0.52,)):
+                px, pz = path[int(39 * f)]
+                F = peony(F, px, pz, big * (0.345 if i == 0 else 0.30), col * 10 + i)
+            F = leaf(F, *path[-1], 0.30 * big, 0.07 * big, 1.4)
+            F = leaf(F, *path[-1], 0.27 * big, 0.07 * big, 2.1)
+            inner = F
+        t = (d / 0.022).clip(0, 1)
+        t = t * t * (3 - 2 * t)
+        H = np.where(cell, (0.055 + rim) * (1 - t) + inner * t, H)
+        for e in (np.abs(X - col * w), np.abs(X - (col + 1) * w), np.abs(Z - lo), np.abs(Z - hi)):   # joints between the panels
+            H = np.where(cell & (e < 0.010), 0.040, H)
+    from scipy.ndimage import gaussian_filter
+    H = 1.7 * gaussian_filter(H, 0.7)
+    b.at(*at)
+    v = np.stack([x0 + X, -0.02 - H, z0 + Z], -1).reshape(-1, 3)
+    i = (np.arange(nz - 1)[:, None] * nx + np.arange(nx - 1)[None]).reshape(-1)
+    b.add([tuple(q) for q in v.tolist()], np.stack([i, i + 1, i + nx + 1, i + nx], 1).tolist(), key, True)
+    b.box(x1 - 0.004, -0.114, z0, x1 + 0.012, 0, z1, key)
 
 
 def sofa_wall(z, sc):
@@ -402,7 +458,7 @@ def drum(b, x, y, r, z0, z1):
 
 
 def furniture(z, sc):
-    c1, c2 = ("v_teal", "v_gold") if BROWN else ("v_gold", "boucle")
+    c1, c2 = ("v_wine", "v_gold") if BROWN else ("v_gold", "boucle")
     sofa(z, 6.55, -1.72, 7.3, 2.95, "S", cushions=((-2.5, c1, (1.6, 1.35), 0.05, 0.0), (-1.75, "boucle", (1.35, 1.15), -0.06, 0.28), (2.45, "boucle", (1.5, 1.3), -0.05, 0.0)), seed=1)
     sofa(z, 1.65, -7.6, 7.0, 2.95, "E", cushions=((2.4, c1, (1.5, 1.3), -0.05, 0.0), (1.7, "boucle", (1.3, 1.1), 0.05, 0.28), (-2.3, "boucle", (1.45, 1.25), 0.05, 0.0)), seed=40)
     sofa(z, 11.95, -7.0, 6.6, 2.95, "W", cushions=((-2.2, "boucle", (1.5, 1.3), 0.05, 0.0), (2.15, c1, (1.45, 1.25), 0.05, 0.0)), seed=80)
@@ -840,10 +896,20 @@ def tv_wall(z, sc):
 
 def rest_of_room(z, sc):
     """What the other corners of the room show: children's-room wall, dining end wall, pooja, passage doors, a look into the kitchen lobby."""
-    # wall behind the side sofa: wallpaper from edge to edge, no frame
-    a, c, lo, hi = -DEEP + 6.25, 0.0, 0.27, HC + 0.02
-    sheet(sc, "Wallpaper", [(0.012, a, lo), (0.012, c, lo), (0.012, c, hi), (0.012, a, hi)], picture_material("Wallpaper", PAPER or f"{MADE}/paper.png", 0.5))
-    for y in (-3.6, -10.6):
+    # wall behind the side sofa: carved panels in one deep colour, a wide plain arch and two narrow arches with rod lights (or a wallpaper)
+    e, a, c = (0, 0, 0, "E"), -DEEP + 6.25, 0.0
+    if PAPER:
+        lo, hi = 0.27, HC + 0.02
+        sheet(sc, "Wallpaper", [(0.012, a, lo), (0.012, c, lo), (0.012, c, hi), (0.012, a, hi)], picture_material("Wallpaper", PAPER, 0.5))
+    else:
+        carved(z, a, a + PANEL, 0.27, HC + 0.01, e)
+        for u0, u1, r in ((a + PANEL + 0.45, -4.5, 0.85), (-4.05, -2.5, 0.7), (-2.05, -0.5, 0.7)):
+            mould(z, u0, u1, 9.05, r, at=e)
+        for u in (-3.275, -1.275):
+            wall_light(z, sc, u, e, lambda x, d, h: (d, x, h))
+        for u in (a + 0.8, a + 2.2, a + 3.6):                                           # grazing light brings the carving out
+            lamp(sc, "SPOT", (0.62, u, HC - 0.02), 42, (1, 0.86, 0.72), 0.04, aim=(-0.13, 0, -1), spot=66, blend=0.9)
+    for y in (-3.6, -10.6) if PAPER else (-6.6,):
         lamp(sc, "SPOT", (2.7, y, HC - 0.04), 34, (1, 0.87, 0.72), 0.05, aim=(-0.62, 0, -0.85), spot=64, blend=0.9)
     z.at()
     lamp(sc, "SPOT", (3.0, -7.3, HC - 0.04), 40, (1, 0.87, 0.72), 0.05, aim=(-0.62, 0, -0.85), spot=60, blend=0.9)
@@ -1038,12 +1104,6 @@ def hanging(z, sc):
             ball(z, e[0], e[1], e[2], 0.075, "bronze", 14)
             ball(z, e[0] + 0.12 * math.cos(a), e[1] + 0.12 * math.sin(a), e[2] + tier * 0.25, d, "amber", 28)
         lamp(sc, "POINT", (x, y, h - 0.1), 12, (1, 0.82, 0.60), 0.3)
-    x, y = 1.45, -1.3
-    z.rod((x, y, 5.35), (x, y, HI), 0.008, "bronze", 6)
-    z.turned(x, y, [(0.13, HI - 0.05), (0.13, HI)], "bronze", 24)
-    z.rod((x, y, 5.22), (x, y, 5.5), 0.045, "bronze", 14)
-    ball(z, x, y, 5.0, 0.27, "opal")
-    lamp(sc, "POINT", (x, y - 0.5, 5.0), 7, (1, 0.82, 0.62), 0.08)
 
 
 def throw(sc, over):
@@ -1143,7 +1203,7 @@ if __name__ == "__main__":
         lamp(sc, "AREA", (13.5, -10.2, 9.3), 80, (1, 0.89, 0.79), 15, 6.5, (0, 0, -1))
     # the photo's side of the room, a few steps closer, with the phone held level
     view = "garden" if "--garden" in sys.argv else "tv" if "--tv" in sys.argv else "room"
-    eye, look = {1: ((0.45, -3.0, 6.1), (17.5, -11.6)), 2: ((24.7, -4.3, 6.0), (7.6, -13.2)), 3: ((26.3, -18.9, 6.0), (8.5, -4.6)), 4: ((0.6, -17.5, 6.0), (16.4, -3.9)), 5: ((14.6, -11.6, 5.5), (0.0, -6.3))}.get(corner, ((0, 0, 0), (0, 1)))
+    eye, look = {1: ((0.45, -3.0, 6.1), (17.5, -11.6)), 2: ((24.7, -4.3, 6.0), (7.6, -13.2)), 3: ((26.3, -18.9, 6.0), (8.5, -4.6)), 4: ((0.6, -17.5, 6.0), (16.4, -3.9)), 5: ((14.6, -11.6, 5.5), (0.0, -6.3)), 6: ((8.6, -13.6, 5.2), (0.0, -10.4))}.get(corner, ((0, 0, 0), (0, 1)))
     a = math.radians(dict(room=13, garden=-16, tv=180)[view]) if not corner else math.atan2(-(look[0] - eye[0]), look[1] - eye[1])
     rot = ((math.cos(a), math.sin(a), 0), (0, 0, -1), (-math.sin(a), math.cos(a), 0))
     VIEWS = dict(room=((13.2, -19.3, 5.1), rot, 800), garden=((13.9, -16.6, 5.2), rot, 900), tv=((8.6, -0.7, 5.2), rot, 1010))

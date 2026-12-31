@@ -949,10 +949,11 @@ def rest_of_room(z, sc):
         lamp(sc, "SPOT", (2.7, y, HC - 0.04), 34, (1, 0.87, 0.72), 0.05, aim=(-0.62, 0, -0.85), spot=64, blend=0.9)
     z.at()
     lamp(sc, "SPOT", (3.0, -7.3, HC - 0.04), 40, (1, 0.87, 0.72), 0.05, aim=(-0.62, 0, -0.85), spot=60, blend=0.9)
-    # dining end wall: console with a round mirror in the corner beside the pooja, then the crockery unit
+    # dining end wall: slim console beside the pooja, quiet arch mouldings behind
     e = (LONG, 0, 0, "W")
-    console(z, sc, e, 3.35, 6.85)
-    crockery(z, sc, e, 7.35, 12.85)
+    for a, b in ((3.4, 8.4), (8.85, 10.6), (11.05, 12.8)):
+        mould(z, a, b, 9.05, 0.7 if b - a < 2 else 0.85, at=e)
+    console(z, sc, e, 3.8, 8.0)
     # flush veneer doors: bedroom, master bedroom at the end of the passage, children's room
     def leaf(at, a, b):
         z.at(*at)
@@ -1001,7 +1002,7 @@ def rest_of_room(z, sc):
 
 
 def console(z, sc, frame, u0, u1):
-    """Slim veneer console on two reeded drums, brass lines, round mirror with a soft glow, lamp and a vase."""
+    """Slim veneer console on two reeded drums, brass lines, a lamp and a vase of dry branches; nothing on the wall."""
     m, D = (u0 + u1) / 2, 1.15
     for u in (u0 + 0.55, u1 - 0.55):
         drum(z, frame[0] - D / 2 - 0.02, frame[1] - u, 0.42, 0, 2.02)
@@ -1012,11 +1013,6 @@ def console(z, sc, frame, u0, u1):
     z.box(m - 0.006, -D - 0.006, 2.05, m + 0.006, -D + 0.05, 2.56, "gold")
     for u in (m - 0.85, m + 0.85):
         z.rod((u - 0.22, -D - 0.06, 2.32), (u + 0.22, -D - 0.06, 2.32), 0.02, "gold", 10)
-    n = 72
-    for r, d, k in ((1.42, 0.03, "halo"), (1.36, 0.09, "gold"), (1.30, 0.10, "mirror")):
-        c = [(m + r * math.cos(2 * math.pi * i / n), 5.35 + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
-        z.add([(x, -d, h) for x, h in c], [tuple(range(n))], k)
-        z.add([(x, -q, h) for q in (d, 0) for x, h in c], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], "gold")
     g = np.random.default_rng(3)
     z.turned(u0 + 0.6, -0.55, [(0.001, 2.66), (0.24, 2.66), (0.24, 2.72), (0.05, 2.76), (0.05, 3.45)], "gold", 30, caps=False)      # lamp
     z.turned(u0 + 0.6, -0.55, [(0.44, 3.42), (0.32, 4.12)], "opal", 40, caps=False)
@@ -1026,73 +1022,9 @@ def console(z, sc, frame, u0, u1):
     z.soft(m - 0.56, -0.80, 2.74, m + 0.06, -0.38, 2.81, "ceramic", 0.01, 2)
     ball(z, m - 0.25, -0.6, 2.92, 0.11, "gold", 24)
     z.at()
+    twigs(z, LONG - 0.55, -(u1 - 0.55), 3.55, 5, 12, 1.5)
     lamp(sc, "POINT", (LONG - 0.6, -(u0 + 0.6), 3.8), 4, (1, 0.80, 0.58), 0.15)
     lamp(sc, "SPOT", (LONG - 2.6, -m, HC - 0.03), 26, (1, 0.87, 0.72), 0.05, aim=(0.5, 0, -0.85), spot=50, blend=0.9)
-
-
-def crockery(z, sc, frame, u0, u1, top=9.35):
-    """Crockery unit: drawers and shutters below, stone-look counter with a bronze mirror behind, arched glass doors above with lit shelves."""
-    z.at(*frame)
-    g = np.random.default_rng(8)
-    low, up, D, d = 3.0, 4.45, 1.5, 1.12
-    front = "lamc" if BROWN else "lam"
-    z.box(u0 + 0.08, -D + 0.15, 0, u1 - 0.08, 0, 0.3, "groove")
-    z.box(u0, -D + 0.05, 0.3, u1, 0, low - 0.1, "ven")
-    z.soft(u0 - 0.04, -D - 0.03, low - 0.1, u1 + 0.04, 0, low, "calacatta", 0.02, 2)
-    z.box(u0 + 0.05, -0.03, low, u1 - 0.05, 0, up, "shine")
-    z.box(u0 + 0.1, -0.28, up - 0.02, u1 - 0.1, -0.22, up - 0.005, "halo")
-    n = round((u1 - u0) / 1.85)
-    w = (u1 - u0) / n
-    for i in range(n):
-        a, b = u0 + i * w + 0.02, u0 + (i + 1) * w - 0.02
-        z.soft(a, -D, 2.28, b, -D + 0.07, 2.84, front, 0.012, 2)
-        z.soft(a, -D, 0.36, b, -D + 0.07, 2.24, front, 0.012, 2)
-        z.box(a, -D - 0.012, 2.245, b, -D + 0.05, 2.275, "gold")
-        x = b - 0.14 if i % 2 == 0 else a + 0.14
-        z.rod((x, -D - 0.09, 1.35), (x, -D - 0.09, 2.05), 0.022, "gold", 10)
-    # carcass above
-    z.box(u0, -0.05, up, u1, 0, top, "ven")
-    z.box(u0, -d, up, u1, 0, up + 0.08, "ven")
-    z.box(u0 - 0.03, -d - 0.03, top - 0.10, u1 + 0.03, 0, top + 0.05, "ven")
-    z.box(u0 - 0.035, -d - 0.036, top - 0.07, u1 + 0.035, -d, top - 0.045, "gold")
-    for i in range(n + 1):
-        x = min(max(u0 + i * w, u0 + 0.04), u1 - 0.04)
-        z.box(x - 0.04, -d, up, x + 0.04, 0, top, "ven")
-    for i in range(n):                                                                               # arched door: walnut leaf, brass edge, clear glass
-        a, b = u0 + i * w + 0.05, u0 + (i + 1) * w - 0.05
-        c, r, lo = (a + b) / 2, (b - a) / 2 - 0.17, up + 0.24
-        sp = top - 0.30 - r
-        arc = [(c + r * math.cos(t), sp + r * math.sin(t)) for t in np.linspace(math.pi, 0, 33)]
-        z.add([(x, -d - 0.05, h) for p, q in zip(arc, arc[1:]) for x, h in (p, q, (q[0], top - 0.1), (p[0], top - 0.1))], [tuple(range(4 * k, 4 * k + 4)) for k in range(32)], "ven")
-        for q in ((a, up + 0.02, c - r, top - 0.1), (c + r, up + 0.02, b, top - 0.1), (c - r, up + 0.02, c + r, lo)):
-            z.box(q[0], -d - 0.05, q[1], q[2], -d, q[3], "ven")
-        ring = [(c - r, lo)] + arc + [(c + r, lo), (c - r, lo)]
-        inner = [(c + (x - c) * 0.955, lo + 0.035 if h <= lo else h if h < sp else sp + (h - sp) * 0.955) for x, h in ring]
-        m = len(ring)
-        z.add([(x, -d - 0.06, h) for q in (ring, inner) for x, h in q], [(k, k + 1, m + k + 1, m + k) for k in range(m - 1)], "gold")
-        z.add([(x, -d - 0.03, h) for x, h in ring[:-1]], [tuple(range(m - 1))], "clear")
-        x = b - 0.09 if i % 2 == 0 else a + 0.09
-        z.rod((x, -d - 0.13, up + 1.1), (x, -d - 0.13, up + 1.8), 0.02, "gold", 10)
-        for k, h in enumerate((up + 0.08, up + 1.30, up + 2.50, up + 3.55)):                          # shelves and china
-            if k:
-                z.box(a, -d + 0.08, h - 0.05, b, -0.05, h, "ven")
-                z.box(a, -d + 0.07, h - 0.05, b, -d + 0.08, h, "gold")
-            z.box(a + 0.05, -0.14, h + (1.06 if k < 2 else 0.9 if k == 2 else 0.95), b - 0.05, -0.09, h + (1.08 if k < 2 else 0.92 if k == 2 else 0.97), "halo")
-            if k == 3:
-                china(z, c, -0.55, h, 3, g)
-            else:
-                kind = (i + 2 * k) % 4
-                for j, x in enumerate((c - 0.42, c + 0.02, c + 0.45)):
-                    china(z, x, -0.55 + 0.05 * (j % 2), h, kind if j != 1 else (kind + 1) % 4, g)
-    # on the counter
-    for x, k in ((u0 + 0.8, 3), (u0 + 1.35, 3)):
-        china(z, x, -0.7, low, k, g, 1.35 if x < u0 + 1 else 1.0)
-    z.turned(u1 - 1.3, -0.72, [(0.001, low), (0.55, low), (0.57, low + 0.04), (0.55, low + 0.05), (0.001, low + 0.03)], "gold", 44, caps=False)
-    for x, y in ((u1 - 1.5, -0.62), (u1 - 1.05, -0.62), (u1 - 1.28, -0.95)):
-        china(z, x, y, low + 0.05, 1, g)
-    z.at()
-    for u in ((3 * u0 + u1) / 4, (u0 + 3 * u1) / 4):
-        lamp(sc, "SPOT", (LONG - 3.0, -u, HC - 0.03), 34, (1, 0.87, 0.72), 0.05, aim=(0.62, 0, -0.85), spot=60, blend=0.9)
 
 
 def china(b, x, y, z, kind, g, s=1.0):

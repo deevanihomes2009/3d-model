@@ -1,5 +1,5 @@
 """First-floor living area: the sofa wall finished with raised arch mouldings, globe wall lights and one large picture.
-python living_room.py OUT.png WIDTH SAMPLES [--garden | --tv] [--brown] [--plain] [--save FILE.blend]
+python living_room.py OUT.png WIDTH SAMPLES [--garden | --tv | --corner 1..4] [--brown] [--plain] [--save FILE.blend]
 Views: the sofa wall, the planters and dining table (--garden), the TV wall (--tv); --brown is the second colour scheme.
 
 Sizes were read from the site photo and checked against the plan. X runs along the sofa wall from the children's-room corner,
@@ -22,14 +22,15 @@ HC, HI = 9.79, 10.06                       # false ceiling; ceiling of the strip
 END, RET, GAP = 13.9, 0.52, 2.35           # end of the sofa wall, step back beyond it, width of that strip
 LONG, DEEP = 27.0, 19.625
 COL, OUT = (END - 2.0, END), 0.13           # RCC column closing the sofa wall, 2'-0" wide on the plan, and how far its finish stands out
-CUT = (sum(COL) / 2, sum(COL) / 2 + 7.625)  # cut-out in the slab, 7'-7 1/2" x 3'-0", from the middle of that column: open to daylight above
+CUT = (sum(COL) / 2, LONG)                  # cut-out in the slab, 3'-0" deep: as built it runs from the middle of that column to the bedroom wall (14'-4 1/2"; the plan draws 7'-7 1/2"), open to daylight above
 ROOF = 21.5
+KIT = (23.2, 26.6, 8.0)                    # opening towards the kitchen in the TV wall: from, to, height
 TRAY, RING = (2.6, -16.6, 25.0, -4.4, 2.1), (4.0, -15.2, 23.6, -5.8, 1.8)
 MADE = os.path.join(os.environ.get("TMPDIR", "/tmp"), "living_room_maps")
 
 BROWN = "--brown" in sys.argv               # second colour scheme: brown sofas, oak veneer, coffee laminate, picture in earth tones
-SOFA = (0.200, 0.112, 0.068) if BROWN else (0.455, 0.545, 0.365)
-HILLS = (((196, 170, 140), (218, 200, 176)), ((160, 118, 84), (200, 168, 132)), ((116, 74, 50), (170, 124, 88)), ((192, 162, 124), (216, 198, 168)), ((62, 38, 26), (112, 74, 50))) if BROWN else \
+SOFA = (0.155, 0.088, 0.056) if BROWN else (0.455, 0.545, 0.365)
+HILLS = (((226, 176, 156), (238, 212, 192)), ((46, 124, 128), (128, 178, 172)), ((222, 164, 62), (236, 200, 132)), ((190, 84, 52), (222, 146, 112)), ((30, 54, 88), (74, 104, 136))) if BROWN else \
         (((190, 204, 164), (216, 218, 192)), ((156, 178, 126), (200, 208, 170)), ((108, 134, 88), (166, 184, 134)), ((184, 158, 118), (212, 196, 164)), ((58, 82, 56), (112, 136, 92)))
 LOOKS = {
     "lam": ((0.090, 0.048, 0.029) if BROWN else (0.325, 0.400, 0.245), 0.42), "lamc": ((0.60, 0.53, 0.43), 0.45),
@@ -47,7 +48,7 @@ LOOKS = {
     "trav": ((0.47, 0.385, 0.29), 0.6), "travp": ((0.55, 0.47, 0.375), 0.5),
     "bronze": ((0.42, 0.29, 0.15), 0.28, 1), "darkbz": ((0.10, 0.075, 0.05), 0.42, 0.85), "clay": ((0.43, 0.27, 0.165), 0.85), "dry": ((0.50, 0.38, 0.25), 0.9),
     "amber": ((1.0, 0.80, 0.52), 0.12, 0, None, 1, None, dict(glow=2.0)),
-    "bowl": ((0.52, 0.47, 0.40), 0.75), "page": ((0.80, 0.77, 0.70), 0.7), "cover": ((0.74, 0.70, 0.62), 0.5),
+    "onyx": ((1, 1, 1), 0.2, 0, "onyx", 1.6, None, dict(glow=0.55)), "bowl": ((0.52, 0.47, 0.40), 0.75), "page": ((0.80, 0.77, 0.70), 0.7), "cover": ((0.74, 0.70, 0.62), 0.5),
 }
 
 
@@ -91,6 +92,19 @@ def maps():
         a = np.where((np.abs(yy - line) < 0.0032 + 0.0012 * np.sin(9 * xx + ph))[..., None], gold, a)
     a = a * (1 + 0.035 * grain + 0.03 * wash)[..., None]
     Image.fromarray(a.clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7)).save(f"{MADE}/art.png")
+    # second picture, for the dining wall: overlapping pebbles and arches in the same colours
+    w, h = 1700, 1000
+    yy, xx = np.mgrid[0:h, 0:w] / h
+    b = np.zeros((h, w, 3)) + (232, 220, 200)
+    wash = noise(h, w, 1.6, rng)
+    for cx, cy, rx, ry, c in ((0.42, 0.62, 0.30, 0.40, (224, 178, 158)), (0.95, 0.40, 0.26, 0.26, (222, 164, 62)), (1.30, 0.70, 0.30, 0.44, (46, 124, 128)), (0.70, 0.80, 0.24, 0.30, (190, 84, 52)),
+                              (1.12, 0.92, 0.22, 0.26, (30, 54, 88)), (0.22, 0.25, 0.10, 0.10, (150, 104, 70)), (1.52, 0.26, 0.09, 0.09, (190, 84, 52))):
+        r = (np.abs((xx - cx) / rx) ** 2.3 + np.abs((yy - cy) / ry) ** 2.3) ** (1 / 2.3) + 0.02 * wash
+        k = np.clip((1 - r) / 0.012, 0, 1)[..., None] * 0.93
+        b = b * (1 - k) + np.array(c, float) * (1 + 0.07 * wash)[..., None] * k
+        b = np.where((np.abs(r - 1.07) < 0.006)[..., None], (186, 138, 66), b)
+    b = b * (1 + 0.035 * noise(h, w, 0.25, rng))[..., None]
+    Image.fromarray(b.clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7)).save(f"{MADE}/art_b.png")
     # rug 9' x 10': ribs that sweep round quarter circles, straight ribs in the spare corner
     s = 200
     w, h = 9 * s, 10 * s
@@ -173,7 +187,7 @@ def band(b, path, z0, z1, key, smooth=True):
 
 def building(z, sc):
     z.at()
-    z.box(-7, -DEEP - 1, -0.3, LONG + 1, 2.5, 0, "floor")
+    z.box(-7, -DEEP - 8, -0.3, LONG + 1, 2.5, 0, "floor")
     z.box(-0.4, 0, 0, END, 0.6 + RET, 11, "wall")                                    # sofa wall
     z.box(END, RET, 0, LONG + 0.4, 0.6 + RET, ROOF, "wall")
     # the column, plain; its far half carries on up the cut-out
@@ -183,17 +197,20 @@ def building(z, sc):
     z.box(14.85, 0.2, 9.55, LONG, RET, 10.3, "wall")                                 # beam across the recess
     # the cut-out: shaft walls up to the glass, clear of the false ceiling
     z.box(CUT[0] - 0.4, -GAP, HI + 0.05, CUT[0], RET, ROOF, "wall")
-    z.box(CUT[1], -GAP, HI + 0.05, CUT[1] + 0.4, RET, ROOF, "wall")
+    z.box(CUT[1], -GAP, 11, CUT[1] + 0.4, RET, ROOF, "wall")
     z.box(CUT[0] - 0.4, -GAP - 0.4, HC + 0.2, CUT[1] + 0.4, -GAP, ROOF, "wall")
     z.box(CUT[0], 0, 11, END, RET, ROOF, "wall")
-    for i in range(1, 5):
-        x = CUT[0] + (CUT[1] - CUT[0]) * i / 5
+    for i in range(1, 9):
+        x = CUT[0] + (CUT[1] - CUT[0]) * i / 9
         z.box(x - 0.05, -GAP, ROOF - 0.3, x + 0.05, RET, ROOF, "blackm")
     z.box(-7, -DEEP - 1, 11.2, CUT[0] - 0.3, 1.5, 11.3, "ceil")                       # slab of the floor above, round the opening
     z.box(CUT[1] + 0.3, -DEEP - 1, 11.2, LONG + 1, 1.5, 11.3, "ceil")
     z.box(CUT[0] - 0.4, -DEEP - 1, 11.2, CUT[1] + 0.4, -GAP - 0.3, 11.3, "ceil")
     z.box(-0.4, -DEEP + 6.25, 0, 0, 0, 11, "wall")                                   # children's room wall
-    z.box(-6, -DEEP - 0.4, 0, LONG, -DEEP, 11, "wall")
+    z.box(-6, -DEEP - 0.4, 0, KIT[0], -DEEP, 11, "wall")
+    z.box(KIT[0], -DEEP - 0.4, KIT[2], KIT[1], -DEEP, 11, "wall")                    # opening towards the kitchen
+    z.box(KIT[1], -DEEP - 0.4, 0, LONG + 0.4, -DEEP, 11, "wall")
+    z.box(-6, -DEEP + 6.25, 0, -0.2, -DEEP + 6.65, 11, "wall")                       # passage side of the children's room
     z.box(-6, -DEEP, 0, -5.6, 0, 11, "wall")
     z.box(LONG, -DEEP, 0, LONG + 0.4, 1, 11, "wall")
     for q in ((0, -0.035, COL[0], 0), (COL[0], -OUT - 0.035, END + 0.05, -OUT), (0, -DEEP + 6.25, 0.035, 0), (END, RET - 0.035, LONG, RET), (END, -OUT - 0.035, END + 0.05, RET)):
@@ -215,8 +232,7 @@ def building(z, sc):
     slab(z, rounded(grow(RING, 0.42)), rounded(RING), low, "ceil")
     slab(z, rounded(grow(RING, 0.42)), None, top, "ceil")
     # strip along the sofa wall: higher, its edge hides a light that washes the wall
-    for a, c in ((-0.2, CUT[0]), (CUT[1], LONG)):
-        z.box(a, -GAP - 0.4, HI, c, 0.6, HI + 0.1, "ceil")
+    z.box(-0.2, -GAP - 0.4, HI, CUT[0], 0.6, HI + 0.1, "ceil")
     z.box(0, -GAP - 0.06, HC, LONG, -GAP, HC + 0.2, "ceil")
     z.box(0, -GAP - 0.02, HC + 0.17, CUT[0], -GAP + 0.03, HC + 0.2, "strip")
     # black slot with four lit lengths, downlights, where the holes are cut
@@ -231,7 +247,7 @@ def building(z, sc):
         lamp(sc, "SPOT", (x, y, HC - 0.06), 26, (1, 0.87, 0.71), size=0.03, spot=62, aim=(0, 0.25 if y > -4 else 0, -1))
 
 
-def mould(b, x0, x1, top, r, lo=0.27, n=14):
+def mould(b, x0, x1, top, r, lo=0.27, n=14, at=()):
     """Raised double bead that runs up from the skirting and turns over in a round-shouldered arch."""
     r = min(r, (x1 - x0) / 2 - 0.02)
     path = [(x0, lo)] + [(x0 + r - r * math.cos(a), top - r + r * math.sin(a)) for a in np.linspace(0, math.pi / 2, n)]
@@ -246,7 +262,7 @@ def mould(b, x0, x1, top, r, lo=0.27, n=14):
     N = np.stack([T[:, 1], -T[:, 0]], 1)                                             # points inwards
     m = len(prof)
     v = [(p[0] + q[0] * d, -h, p[1] + q[1] * d) for p, q in zip(P, N) for d, h in prof]
-    b.at()
+    b.at(*at)
     b.add(v, [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(len(P) - 1) for j in range(m - 1)], "mould", True)
 
 
@@ -355,7 +371,7 @@ def round_table(b, x, y, r, h, base):
 
 
 def furniture(z, sc):
-    sofa(z, 6.55, -1.72, 7.3, 2.95, "S", cushions=((-2.35, "v_gold", (1.65, 1.35), 0.05, 0.0), (-1.55, "boucle", (1.4, 1.2), -0.06, 0.28)), seed=1)
+    sofa(z, 6.55, -1.72, 7.3, 2.95, "S", cushions=((-2.35, "v_teal" if BROWN else "v_gold", (1.65, 1.35), 0.05, 0.0), (-1.55, "boucle", (1.4, 1.2), -0.06, 0.28)), seed=1)
     sofa(z, 1.65, -7.6, 7.0, 2.95, "E", cushions=((2.2, "v_gold", (1.5, 1.3), -0.05, 0.0), (-2.3, "boucle", (1.45, 1.25), 0.05, 0.0)), seed=40)
     sofa(z, 11.95, -7.0, 6.6, 2.95, "W", cushions=((-2.1, "boucle", (1.5, 1.3), 0.05, 0.0),), seed=80)
     # rug under the group
@@ -779,6 +795,108 @@ def tv_wall(z, sc):
         lamp(sc, "SPOT", (*W(u, 3.6), HC - 0.04), 55, (1, 0.87, 0.72), 0.05, aim=(0, -0.55, -0.9), spot=62, blend=0.9)
 
 
+def rest_of_room(z, sc):
+    """What the other corners of the room show: children's-room wall, dining end wall, pooja, passage doors, a look into the kitchen lobby."""
+    # wall behind the side sofa: arch mouldings and a set of round panels in veneer, lacquer and brass
+    e = (0, 0, 0, "E")
+    for a, b in ((-12.7, -10.8), (-10.3, -4.9), (-4.4, -2.5)):
+        mould(z, a, b, 9.05, 0.85, at=e)
+    z.at(*e)
+    for u, h, r, key in ((-8.75, 5.75, 0.78, "lam"), (-7.25, 6.45, 0.62, "ven"), (-7.3, 4.95, 0.60, "lamc"), (-6.05, 5.65, 0.52, "bronze"), (-6.0, 6.9, 0.30, "v_teal" if BROWN else "lam")):
+        n = 56
+        for d0, d1, q, k in ((0, 0.09, r, key), (0, 0.075, r + 0.022, "gold")):
+            c = [(u + q * math.cos(2 * math.pi * i / n), h + q * math.sin(2 * math.pi * i / n)) for i in range(n)]
+            z.add([(x, -d, y) for d in (d1, d0) for x, y in c], [tuple(range(n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], k)
+    z.at()
+    lamp(sc, "SPOT", (3.0, -7.3, HC - 0.04), 40, (1, 0.87, 0.72), 0.05, aim=(-0.62, 0, -0.85), spot=60, blend=0.9)
+    # dining end wall: wide picture between two narrow arches, bedroom door
+    e = (LONG, 0, 0, "W")
+    for a, b in ((3.6, 4.95), (5.4, 10.4), (10.85, 12.2)):
+        mould(z, a, b, 9.05, 0.67 if b - a < 2 else 0.85, at=e)
+    z.at(*e)
+    a, c, lo, hi = 5.95, 9.85, 3.7, 6.0
+    for q in ((a - 0.05, lo - 0.05, a, hi + 0.05), (c, lo - 0.05, c + 0.05, hi + 0.05), (a, lo - 0.05, c, lo), (a, hi, c, hi + 0.05)):
+        z.box(q[0], -0.14, q[1], q[2], -0.01, q[3], "gold")
+    for u in (4.275, 11.525):
+        z.rod((u, -0.2, 4.2), (u, -0.2, 7.3), 0.02, "bronze", 10)
+        z.rod((u, -0.2, 4.7), (u, 0, 4.7), 0.02, "bronze", 10)
+        for h in (6.15, 6.85):
+            ball(z, u, -0.2, h, 0.16, "opal")
+        lamp(sc, "POINT", (LONG - 0.5, -u, 6.5), 5, (1, 0.82, 0.62), 0.12)
+    z.at()
+    sheet(sc, "Dining picture", [(LONG - 0.1, -a, lo), (LONG - 0.1, -c, lo), (LONG - 0.1, -c, hi), (LONG - 0.1, -a, hi)], picture_material("Dining picture", f"{MADE}/art_b.png", 0.75))
+    lamp(sc, "SPOT", (LONG - 2.6, -7.9, HC - 0.03), 45, (1, 0.87, 0.72), 0.05, aim=(0.55, 0, -0.85), spot=60, blend=0.9)
+    # flush veneer doors: bedroom, master bedroom at the end of the passage, children's room
+    def leaf(at, a, b):
+        z.at(*at)
+        z.box(a - 0.18, -0.05, 0, b + 0.18, 0, 7.2, "ven")
+        z.box(a, -0.09, 0.03, b, 0, 7.02, "ven")
+        z.box(a - 0.012, -0.055, 0, a, 0, 7.03, "groove")
+        z.box(b, -0.055, 0, b + 0.012, 0, 7.03, "groove")
+        z.rod((a + 0.3, -0.2, 3.1), (a + 0.3, -0.2, 3.7), 0.03, "bronze", 12)
+    leaf(e, 13.35, 16.25)
+    leaf((-5.6, 0, 0, "E"), -16.9, -13.9)
+    leaf((0, -DEEP + 6.25, 0, "S"), -3.9, -0.8)
+    z.at()
+    for q in ((LONG - 0.035, -13.15, LONG, -3.0), (LONG - 0.035, -DEEP, LONG, -16.45), (15.45, -DEEP, 17.05, -DEEP + 0.035), (22.6, -DEEP, KIT[0], -DEEP + 0.035), (1.95, -DEEP, 2.45, -DEEP + 0.035)):
+        z.box(q[0], q[1], 0, q[2], q[3], 0.27, "skirt")
+    # opening towards the kitchen: veneer lining, wash basin with a lit round mirror beyond
+    a, b, hi = KIT
+    for q in ((a - 0.12, 0, a, hi), (b, 0, b + 0.12, hi), (a - 0.12, hi, b + 0.12, hi + 0.12)):
+        z.box(q[0], -DEEP - 0.44, q[1], q[2], -DEEP + 0.06, q[3], "ven")
+    y = -DEEP - 5.4
+    z.box(20, y - 0.3, 0, LONG + 3, y, 9.4, "wall")
+    z.box(20, y, 9.2, LONG + 3, -DEEP - 0.4, 9.4, "ceil")
+    z.box(21.6, y, 0, 22, -DEEP - 0.4, 9.4, "wall")
+    z.box(LONG + 1, y, 0, LONG + 1.4, -DEEP - 0.4, 9.4, "wall")
+    m = (a + b) / 2
+    z.soft(m - 1.7, y, 1.5, m + 1.7, y + 1.7, 2.7, "lam", 0.03, 2)
+    z.soft(m - 1.75, y, 2.7, m + 1.75, y + 1.76, 2.82, "calacatta", 0.02, 2)
+    z.turned(m, y + 0.9, [(0.3, 2.82), (0.55, 2.98), (0.62, 3.24), (0.58, 3.24), (0.5, 3.0), (0.001, 2.9)], "lamc", 40, caps=False)
+    for r, d, k in ((1.2, 0.05, "halo"), (1.12, 0.10, "gold"), (1.08, 0.11, "mirror")):
+        c = [(m + r * math.cos(2 * math.pi * i / 60), 5.3 + r * math.sin(2 * math.pi * i / 60)) for i in range(60)]
+        z.add([(x, y + d, h) for x, h in c], [tuple(range(60))], k)
+    lamp(sc, "SPOT", (m, y + 2.4, 9.1), 60, (1, 0.86, 0.70), 0.05, aim=(0, -0.3, -1), spot=95)
+    pooja(z, sc)
+    # table laid for eight
+    for x, yy in [(x, v) for x in (17.95, 20.25) for v in (-7.2, -8.95, -10.7)] + [(19.1, -6.75), (19.1, -11.15)]:
+        z.turned(x, yy, [(0.001, 2.505), (0.50, 2.505), (0.52, 2.53), (0.50, 2.535), (0.001, 2.52)], "gold", 44, caps=False)
+        z.turned(x, yy, [(0.001, 2.535), (0.28, 2.535), (0.43, 2.575), (0.43, 2.585), (0.28, 2.55), (0.001, 2.55)], "ceramic", 44, caps=False)
+        z.turned(x, yy, [(0.10, 2.55), (0.22, 2.60), (0.25, 2.70), (0.235, 2.70), (0.2, 2.62), (0.001, 2.57)], "lam", 36, caps=False)
+    dining_chair(z, 19.1, -12.75, math.pi / 2)
+    dining_chair(z, 19.1, -5.15, -math.pi / 2)
+    z.at()
+
+
+def pooja(z, sc):
+    """Pooja alcove past the planters, 5'-7" x 3'-0" on the plan: white marble shrine before a glowing onyx back, veneer sides."""
+    z.at(-24.5, .75, 0, "W")                                                                          # plan axes
+    top = 9.5
+    for y in (45.65, 51.32):
+        z.box(.24, y, 0, 3.75, y + 0.12, top, "ven")
+        for i in range(7):
+            z.box(0.9 + i * 0.44, y - 0.02, 0, 0.93 + i * 0.44, y + 0.14, top, "gold")
+    z.box(.24, 45.77, 0, .30, 51.32, top, "onyx")
+    z.soft(.3, 46.3, 0, 2.7, 50.8, 2.3, "calacatta", 0.03, 2)
+    z.box(2.66, 46.35, 1.1, 2.72, 50.75, 1.14, "gold")
+    z.soft(.3, 46.2, 2.3, 2.85, 50.9, 2.42, "calacatta", 0.03, 2)
+    z.soft(.6, 47.3, 2.42, 2.3, 49.8, 2.85, "calacatta", 0.03, 2)
+    for y in (46.7, 50.4):
+        z.turned(1.7, y, [(0.2, 2.42), (0.2, 2.52), (0.13, 2.6), (0.12, 5.2), (0.22, 5.32), (0.22, 5.42)], "calacatta", 28)
+        z.turned(1.7, y, [(0.21, 2.5), (0.21, 2.54)], "gold", 28)
+    z.box(.6, 46.4, 5.42, 2.4, 50.7, 5.62, "calacatta")
+    z.box(2.38, 46.4, 5.48, 2.43, 50.7, 5.54, "gold")
+    z.turned(1.6, 48.55, [(1.0, 5.62), (1.06, 5.85), (0.95, 6.2), (0.62, 6.55), (0.22, 6.8), (0.06, 6.95)], "calacatta", 36, 0.72, 1.35)
+    z.turned(1.6, 48.55, [(0.10, 6.93), (0.17, 7.08), (0.10, 7.24), (0.02, 7.42)], "gold", 24)
+    z.turned(1.5, 48.55, [(0.3, 2.85), (0.42, 3.0), (0.46, 3.25), (0.3, 3.5), (0.17, 3.6), (0.24, 3.72)], "gold", 28)
+    z.turned(1.5, 48.55, [(0.13, 3.7), (0.2, 3.9), (0.12, 4.15), (0.02, 4.3)], "clay", 18)
+    for y in (47.0, 50.1):
+        z.turned(2.4, y, [(0.13, 2.42), (0.03, 2.5), (0.03, 2.95), (0.15, 3.02), (0.13, 3.08)], "gold", 18)
+        z.turned(2.4, y, [(0.035, 3.06), (0.045, 3.14), (0.005, 3.28)], "track", 10)
+    z.at()
+    lamp(sc, "SPOT", (48.55 - 24.5, -2.0, 9.9), 9, (1, 0.84, 0.64), 0.05, aim=(0, 0.35, -1), spot=75)
+
+
 def hanging(z, sc):
     """The three points in the high panel, and the wire that drops by the corner side table."""
     g = np.random.default_rng(3)
@@ -862,7 +980,7 @@ def lights(sc):
     lamp(sc, "AREA", (7, -GAP - 0.1, HC + 0.2), 15, warm, 4.2, 0.06, (0, 0.8, 0.25))                  # wash from behind the ceiling edge
     lamp(sc, "AREA", (13.8, -10.5, HC + 1.1), 16, (1, 0.91, 0.80), 5.4, 2.4, (0, 0, -1))              # high panel, lit by its coves
     lamp(sc, "AREA", (25.5, -8.5, 5.2), 105, (1, 0.93, 0.84), 1.6, 1.8, (-1, 0.22, -0.10))           # daylight from the dining side
-    lamp(sc, "AREA", (sum(CUT) / 2, -0.95, ROOF - 0.6), 850, (0.90, 0.96, 1.0), 2.2, 0.75, (0, 0.04, -1))
+    lamp(sc, "AREA", (sum(CUT) / 2, -0.95, ROOF - 0.6), 1100, (0.90, 0.96, 1.0), 4.0, 0.75, (0, 0.04, -1))
     s = bpy.data.lights.new("Sun", "SUN")                                                             # a slant of sun down the shaft
     s.energy, s.angle, s.color = 15, 0.02, (1, 0.94, 0.84)
     o = bpy.data.objects.new("Sun", s)
@@ -888,7 +1006,9 @@ if __name__ == "__main__":
     building(z, sc)
     sofa_wall(z, sc)
     hanging(z, sc)
-    if "--garden" in sys.argv or "--tv" in sys.argv:                                                  # the sofa-wall camera stands where the TV unit is
+    corner = int(sys.argv[sys.argv.index("--corner") + 1]) if "--corner" in sys.argv else 0
+    rest_of_room(z, sc)
+    if corner or "--garden" in sys.argv or "--tv" in sys.argv:                                                  # the sofa-wall camera stands where the TV unit is
         tv_wall(z, sc)
     furniture(soft, sc)
     finish(sc, [z, soft])
@@ -898,13 +1018,16 @@ if __name__ == "__main__":
     lights(sc)
     if "--tv" in sys.argv:                                                                            # evening scene the other way: soft light from the sofa side
         lamp(sc, "AREA", (9, -9.0, 8.2), 95, (1, 0.90, 0.78), 9, 1.2, (0, -1, -0.12))
+    if corner:
+        lamp(sc, "AREA", (13.5, -10.2, 9.3), 140, (1, 0.90, 0.79), 15, 6.5, (0, 0, -1))
     # the photo's side of the room, a few steps closer, with the phone held level
     view = "garden" if "--garden" in sys.argv else "tv" if "--tv" in sys.argv else "room"
-    a = math.radians(dict(room=13, garden=-16, tv=180)[view])
+    eye, look = {1: ((0.45, -3.0, 6.1), (17.5, -11.6)), 2: ((26.3, -4.9, 6.0), (8.0, -13.2)), 3: ((26.3, -18.9, 6.0), (8.5, -4.6)), 4: ((0.6, -17.5, 6.0), (16.4, -3.9))}.get(corner, ((0, 0, 0), (0, 1)))
+    a = math.radians(dict(room=13, garden=-16, tv=180)[view]) if not corner else math.atan2(-(look[0] - eye[0]), look[1] - eye[1])
     rot = ((math.cos(a), math.sin(a), 0), (0, 0, -1), (-math.sin(a), math.cos(a), 0))
     VIEWS = dict(room=((13.2, -19.3, 5.1), rot, 800), garden=((13.9, -16.6, 5.2), rot, 900), tv=((8.6, -0.7, 5.2), rot, 1010))
-    cam = match_camera(sc, VIEWS[view], width, round(width * 0.75))
-    cam.data.shift_y = dict(room=0.015, garden=0.035, tv=-0.045)[view]
+    cam = match_camera(sc, (eye, rot, 690) if corner else VIEWS[view], width, round(width * 0.75))
+    cam.data.shift_y = -0.075 if corner else dict(room=0.015, garden=0.035, tv=-0.045)[view]
     if "--save" in sys.argv:
         bpy.ops.wm.save_as_mainfile(filepath=sys.argv[sys.argv.index("--save") + 1], compress=True)
-    render(sc, out, samples, 0.2)
+    render(sc, out, samples, {2: 0.1, 3: -0.05}.get(corner, 0.2))

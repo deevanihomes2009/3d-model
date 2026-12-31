@@ -28,8 +28,9 @@ TAGS = [[("Main gate", 6.9, -8, 2), ("Small gate", 18.2, -8, 2), ("2-seat sofa",
          ("Oven", 32.6, 53, 7), ("Fridge", 32.5, 50.2, 6.2), ("Pantry unit", 32.6, 47.7, 7), ("Washing machine", 1.7, 68.9, 3)]]
 
 
-# Opening in the slab above, dashed as on the plan. (floor, name, x0, y0, x1, y1, height drawn at)
-CUTS = [(1, "Cut-out above, 3'-0\" × 7'-7½\"", 0.75, 37.125, 3.75, 44.75, CUTZ)]
+# Opening in the slab above, as built: from the middle of the column to the bedroom wall (the printed plan draws 7'-7 1/2").
+# (floor, name, x0, y0, x1, y1, height drawn at)
+CUTS = [(1, "Cut-out above, 3'-0\" × 14'-4½\"", 0.75, 37.125, 3.75, 51.5, CUTZ)]
 
 
 def marks(scene, side, lift, tags=None):

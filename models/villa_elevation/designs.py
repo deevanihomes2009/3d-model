@@ -1,7 +1,10 @@
-"""Five finished designs for the front, all on the building exactly as it stands.
+"""Six finished designs for the front, all on the building exactly as it stands.
 
-python designs.py N OUT.png WIDTH SAMPLES [--view right|front|left|gate] [--no-tree] [--day] [--crop L B R T] [--save FILE.blend]
-1 Stone and garden, 2 Teak and charcoal, 3 Concrete and terracotta, 4 Travertine and walnut, 5 Evening charcoal (--day shows it by daylight).
+python designs.py N OUT.png WIDTH SAMPLES [--view right|front|left|gate|terrace] [--no-tree] [--day] [--travertine] [--rock] [--crop L B R T] [--save FILE.blend]
+1 Stone and garden, 2 Teak and charcoal, 3 Concrete and terracotta, 4 Travertine and walnut, 5 Evening charcoal (--day shows it by daylight, --travertine puts
+travertine in place of split stone on its first-floor balcony wall),
+6 the same evening front in five materials, with a forward stone wall (--rock: carved ivory rock), jaali terrace,
+safety screen and pebble garden.
 
 Slabs, columns, openings, railings, ceiling light points, steps, ramp, compound wall and street tree come unchanged
 from build_villa.py; a design only puts materials, thin cladding, light lines and planting on them.
@@ -13,10 +16,12 @@ import random
 import sys
 
 import bpy
+import bmesh  # after bpy, which provides it outside Blender
+from mathutils import Matrix, noise
 
 ARG = sys.argv[1:] if __name__ == "__main__" else ["1", "/tmp/x.png", "800", "8"]
 N = int(ARG[0])
-DUSK = N == 5 and "--day" not in ARG
+DUSK = N >= 5 and "--day" not in ARG
 os.environ["VILLA_MOOD"] = "dusk" if DUSK else "day"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -75,23 +80,23 @@ def travertine(key, dark, mid, light_c):
     nt = s.nt
     geo = nt.nodes.new("ShaderNodeNewGeometry").outputs["Random Per Island"]
     mp = nt.nodes.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value = (0.5, 0.5, 11.0)
+    mp.inputs["Scale"].default_value = (1.5, 1.5, 8.0)
     off = nt.nodes.new("ShaderNodeVectorMath")
     off.operation = "ADD"
     s.link(s.coords(), mp.inputs[0])
     s.link(mp.outputs[0], off.inputs[0])
     s.link(s.math("MULTIPLY", geo, 41.0), off.inputs[1])
-    a = s.node("ShaderNodeTexNoise", Scale=1.6, Detail=12.0, Distortion=0.5)
+    a = s.node("ShaderNodeTexNoise", Scale=1.3, Detail=14.0, Distortion=1.1)
     s.link(off.outputs[0], a.inputs["Vector"])
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     e = ramp.color_ramp.elements
     e[0].position, e[0].color, e[1].position, e[1].color = 0.33, (*dark, 1), 0.68, (*light_c, 1)
     e.new(0.5).color = (*mid, 1)
     s.link(a.outputs[0], ramp.inputs[0])
-    b = s.node("ShaderNodeTexNoise", Scale=9.0, Detail=6.0)
+    b = s.node("ShaderNodeTexNoise", Scale=7.0, Detail=8.0)
     s.link(off.outputs[0], b.inputs["Vector"])
     pore = nt.nodes.new("ShaderNodeValToRGB")
-    pore.color_ramp.elements[0].position, pore.color_ramp.elements[0].color = 0.30, (0.62, 0.56, 0.50, 1)
+    pore.color_ramp.elements[0].position, pore.color_ramp.elements[0].color = 0.33, (0.55, 0.48, 0.41, 1)
     pore.color_ramp.elements[1].position, pore.color_ramp.elements[1].color = 0.38, (1, 1, 1, 1)
     s.link(b.outputs[0], pore.inputs[0])
     mix = nt.nodes.new("ShaderNodeMix")
@@ -116,12 +121,16 @@ def common_materials():
     texture("micro", "Micro-concrete, trowelled", (0.27, 0.264, 0.252), (0.345, 0.337, 0.322), "stone_c.png", 1.9, 0.7, bump=0.001, height="plaster_c.png", vary=0.0)
     texture("teak_h", "Teak-finish slat", (0.185, 0.077, 0.030), (0.42, 0.205, 0.090), "dark_wood_c.png", 1.5, 0.5, bump=0.001, vary=0.13)
     texture("teak_v", "Teak-finish louvre", (0.185, 0.077, 0.030), (0.42, 0.205, 0.090), "dark_wood_c.png", 1.5, 0.5, bump=0.001, turn=True, vary=0.13)
+    texture("lime", "Honed limestone panel", (0.43, 0.365, 0.28), (0.565, 0.495, 0.40), "stone_c.png", 2.6, 0.6, bump=0.001, height="sandstone_h.png", vary=0.035)
+    texture("rock", "Carved ivory rock", (0.42, 0.36, 0.28), (0.66, 0.60, 0.51), "sandstone_c.png", 1.4, 0.9, bump=0.012, height="rock_h.png", vary=0.0)
+    texture("basalt", "Dark grey stone slab", (0.046, 0.046, 0.048), (0.082, 0.081, 0.082), "stone_c.png", 1.5, 0.45, bump=0.002, height="slate_c.png", vary=0.12)
+    texture("pebble", "Black river pebbles", (0.016, 0.016, 0.017), (0.055, 0.054, 0.054), "stone_c.png", 0.5, 0.42, vary=0.35)
     texture("walnut_v", "Walnut-finish louvre", (0.075, 0.034, 0.019), (0.185, 0.092, 0.052), "dark_wood_c.png", 1.5, 0.5, bump=0.001, turn=True, vary=0.12)
     texture("walnut_h", "Walnut-finish slat", (0.075, 0.034, 0.019), (0.185, 0.092, 0.052), "dark_wood_c.png", 1.5, 0.5, bump=0.001, vary=0.12)
     texture("teak_c", "Teak-finish ceiling board", (0.185, 0.077, 0.030), (0.42, 0.205, 0.090), "dark_wood_c.png", 1.5, 0.5, bump=0.001, turn="ceiling", vary=0.13)
     texture("walnut_c", "Walnut-finish ceiling board", (0.075, 0.034, 0.019), (0.185, 0.092, 0.052), "dark_wood_c.png", 1.5, 0.5, bump=0.001, turn="ceiling", vary=0.12)
     texture("slate", "Natural cleft slate", (0.030, 0.029, 0.028), (0.105, 0.098, 0.090), "slate_c.png", 1.3, 0.7, bump=0.03, height="slate_h.png", vary=0.15)
-    texture("terra", "Terracotta jaali", (0.36, 0.115, 0.055), (0.50, 0.18, 0.095), "plaster_c.png", 0.8, 0.85, bump=0.001, vary=0.12)
+    texture("terra", "Terracotta jaali", (0.25, 0.082, 0.040), (0.39, 0.145, 0.074), "plaster_c.png", 0.8, 0.85, bump=0.001, vary=0.12)
     texture("char", "Charcoal metal", (0.028, 0.027, 0.027), (0.036, 0.035, 0.034), "plaster_c.png", 1.5, 0.42, 0.35, vary=0.05)
     texture("asphalt", "Road", (0.085, 0.083, 0.080), (0.205, 0.20, 0.192), "granite_c.png", 1.1, 0.42 if DUSK else 0.9, bump=0.004, height="granite_h.png", vary=0.0)
     texture("pave", "Flamed granite paving", (0.17, 0.165, 0.158), (0.33, 0.32, 0.305), "granite_c.png", 1.0, 0.75, bump=0.001, vary=0.12)
@@ -216,6 +225,32 @@ def clad(f, u0, u1, z0, z1, style, holes=()):
                         f.box(*q, 0.006, rng.uniform(0.030, 0.062), key)
                 u += w
             z += h
+    elif kind == "rock":                                      # one carved rock face: facets and ridges, dying down at the openings
+        step, deep = a
+        nu, nz = round((u1 - u0) / step), round((z1 - z0) / step)
+        du, dz = (u1 - u0) / nu, (z1 - z0) / nz
+        bm, slot, V = f.p.bm, f.p.slot(key), {}
+
+        def vert(i, k):
+            if (i, k) not in V:
+                u, z = u0 + i * du, z0 + k * dz
+                edge = min([u - u0, u1 - u, z - z0, z1 - z] + [max(h[0] - u, u - h[1], h[2] - z, z - h[3]) for h in holes])
+                q = Vector((u + 3 + 0.05 * noise.noise(Vector((u * 9, z * 9, 2))), z * 1.25 + 0.05 * noise.noise(Vector((u * 9, z * 9, 8))), 0.4))
+                d = 0.0
+                for scale, weight in ((1.7, 0.55), (4.3, 0.30), (10.5, 0.13)):              # chiselled planes, large to small
+                    c = noise.voronoi(q * scale)[1][0]
+                    tilt = noise.noise_vector(c * 3.7 + Vector((5.2, 1.3, 7.7)))
+                    d += weight * (0.45 + 0.8 * noise.noise(c * 2.3) + 1.15 * tilt.dot(q * scale - c))
+                d += 0.035 * noise.noise(q * 34)
+                d = 0.03 + deep * max(0.0, d) * min(1.0, max(0.0, edge) / 0.05)
+                V[i, k] = bm.verts.new((u, f.at - d, z))
+            return V[i, k]
+        for i in range(nu):
+            for k in range(nz):
+                cu, cz = u0 + (i + 0.5) * du, z0 + (k + 0.5) * dz
+                if not any(h[0] - 0.01 < cu < h[1] + 0.01 and h[2] - 0.01 < cz < h[3] + 0.01 for h in holes):
+                    q = bm.faces.new((vert(i, k), vert(i + 1, k), vert(i + 1, k + 1), vert(i, k + 1)))
+                    q.material_index = slot
     elif kind == "jaali":                                     # terracotta blocks on a dark back, open cells lit from below
         cell, depth = a
         for q in pieces(u0, u1, z0, z1, holes):
@@ -257,7 +292,8 @@ class Design:
     recess = left = terrace = ("panel", "offwhite", 1.6, 1.5)  # wall finishes: right balcony, left balcony, terrace
     pier = low = ("panel", "creamstone", 0.6, 0.6)
     gate = ("flute", "char", 0.06, 0.036, 0.022)
-    green = True
+    entry = None                                              # own finish for the small gate
+    lounge = False                                            # the furnished second-floor terrace
 
 
 D = Design()
@@ -366,12 +402,13 @@ def compound_finish():
 
 def gate(name, x0, x1, handle):
     """Leaf in the existing opening: black frame filled in the finish of the design."""
+    style = D.entry if D.entry and name.startswith("Entrance") else D.gate
     p = Part(name, bv.GATES)
     y, z0, z1, f = GATE_Y + 0.09, 0.05, 1.68, 0.05
     for q in ((x0, x0 + f, z0, z1), (x1 - f, x1, z0, z1), (x0 + f, x1 - f, z0, z0 + f), (x0 + f, x1 - f, z1 - f, z1)):
         p.box((q[0], y, q[2]), (q[1], y + 0.05, q[3]), "black")
     p.box((x0 + f, y + 0.024, z0 + f), (x1 - f, y + 0.032, z1 - f), "char")
-    clad(Face(p, y + 0.026), x0 + f, x1 - f, z0 + f, z1 - f, D.gate)
+    clad(Face(p, y + 0.026), x0 + f, x1 - f, z0 + f, z1 - f, style)
     h = x1 - 0.12 if handle > 0 else x0 + 0.12
     p.box((h - 0.018, y - 0.07, 0.45), (h + 0.018, y - 0.045, 1.35), "steel")
     for zz in (0.55, 1.22):
@@ -443,8 +480,10 @@ def border(part, x0, x1, y, z, tall=0.3, bloom=0.0):
 def greenery():
     p = Part("Planter troughs behind the railings", bv.GARDEN)
     q = Part("Balcony planting", bv.GARDEN)
-    for x0, x1, y, z in ((W - 1.75, W - 0.3, -PR + 0.16, Z1T), (0.16, 0.95, -PL + 0.16, Z1T), (W - 1.75, W - 0.3, -PR + 0.16, Z2T),
+    for x0, x1, y, z in ((W - (1.0 if N == 6 else 1.75), W - 0.3, -PR + 0.16, Z1T), (0.16, 0.95, -PL + 0.16, Z1T), (W - 1.75, W - 0.3, -PR + 0.16, Z2T),
                          (XR0 + 0.25, XR0 + 1.25, -PR + 0.16, Z2T), (0.16, 0.95, -PL + 0.16, Z2T)):
+        if D.lounge and z == Z2T and x0 < 1:
+            continue
         p.box((x0, y, z - 0.10), (x1, y + 0.26, z + 0.22), "pot")
         p.box((x0 + 0.02, y + 0.02, z + 0.215), (x1 - 0.02, y + 0.24, z + 0.222), "soil")
         border(q, x0 + 0.12, x1 - 0.08, y + 0.13, z + 0.22, 0.40)
@@ -510,6 +549,9 @@ def clouds(day):
         return r.outputs[0]
     blue = ramp(up, [(0.0, (0.66, 0.68, 0.70)), (0.10, (0.50, 0.61, 0.74)), (0.38, (0.20, 0.37, 0.62)), (1.0, (0.09, 0.21, 0.46))] if day else
                 [(0.0, (0.80, 0.46, 0.29)), (0.10, (0.52, 0.39, 0.38)), (0.30, (0.18, 0.24, 0.40)), (1.0, (0.045, 0.09, 0.21))])
+    if N == 6 and not day:
+        blue = ramp(up, [(0.0, (0.78, 0.50, 0.33)), (0.12, (0.50, 0.42, 0.40)), (0.36, (0.22, 0.27, 0.37)), (1.0, (0.07, 0.11, 0.20))])
+        cover.inputs[1].default_value, cover.inputs[2].default_value = 0.44, 0.86
     puff = ramp(lit, [(0.0, (0.46, 0.51, 0.59)), (0.55, (0.82, 0.83, 0.85)), (1.0, (1.0, 0.97, 0.92))] if day else
                 [(0.0, (0.11, 0.115, 0.16)), (0.5, (0.36, 0.24, 0.22)), (1.0, (0.95, 0.52, 0.28))])
     mix = nt.nodes.new("ShaderNodeMix")
@@ -545,6 +587,177 @@ def frame_trees():
         if k % 3 == 0:
             broad(p, x, y - 0.5, ROAD_Z, rng.uniform(0.9, 1.6), 11)
     p.done()
+
+
+def woven(part, c, r, key, gauge=0.006, open_front=0.0, rings=15, ribs=30, twist=0.9):
+    """Cane shell: two families of slanting canes and a few hoops, with an opening towards the road if asked."""
+    c = Vector(c)
+
+    def at(t, f):                                             # t round, f from the bottom up
+        return Vector((r[0] * math.sin(f) * math.cos(t), r[1] * math.sin(f) * math.sin(t), -r[2] * math.cos(f)))
+
+    def inside(v):
+        return not open_front or (v.x / (r[0] * open_front)) ** 2 + ((v.z - 0.10 * r[2]) / (r[2] * open_front * 1.02)) ** 2 > 1 or v.y > 0
+
+    def run(vs, g):
+        chain = []
+        for v in vs + [None]:
+            if v is not None and inside(v):
+                chain.append(c + v)
+            else:
+                if len(chain) > 2:
+                    bv.tube_path(part, chain, [g] * len(chain), key, 5)
+                chain = []
+    for s in (-1, 1):
+        for k in range(ribs):
+            run([at(2 * math.pi * k / ribs + s * twist * f, f) for f in (0.16 + (math.pi - 0.32) * i / 26 for i in range(27))], gauge)
+    for k in range(rings):
+        f = 0.16 + (math.pi - 0.32) * k / (rings - 1)
+        run([at(2 * math.pi * i / 48 + math.pi / 2, f) for i in range(49)], gauge * 0.8)
+    if open_front:                                            # rim of the opening
+        rim = []
+        for i in range(49):
+            a = 2 * math.pi * i / 48
+            x, z = open_front * math.cos(a), open_front * 1.02 * math.sin(a) + 0.10
+            rim.append(c + Vector((r[0] * x, -r[1] * math.sqrt(max(0.0, 1 - x * x - z * z)), r[2] * z)))
+        bv.tube_path(part, rim, [0.016] * 49, key, 8)
+
+
+def jaali_wall(part, u0, u1, z0, z1, y, depth, key):
+    """See-through wall of fired-clay blocks: square frames, each with a leaf-shaped opening turned the other way."""
+    nu, nz = round((u1 - u0) / 0.21), round((z1 - z0) / 0.21)
+    du, dz = (u1 - u0) / nu, (z1 - z0) / nz
+    for i in range(nu):
+        for k in range(nz):
+            cx, cz = u0 + (i + 0.5) * du, z0 + (k + 0.5) * dz
+            w, h, m = du / 2 - 0.002, dz / 2 - 0.002, 28
+            flip = 1 if (i + k) % 2 else -1
+            outer, inner = [], []
+            for j in range(m):
+                t = 2 * math.pi * j / m
+                c, q = math.cos(t), math.sin(t)
+                e = max(abs(c), abs(q))
+                outer.append((cx + w * c / e, cz + h * q / e))
+                a = t - flip * math.pi / 4                    # a leaf along the diagonal
+                r = 0.92 * (abs(math.cos(a)) ** 2.2 * 1.12 + 0.36)
+                r = min(r, 0.86 / e)
+                inner.append((cx + w * r * c, cz + h * r * q))
+            slot = part.slot(key)
+            ring = [[part.bm.verts.new((x, yy, zz)) for x, zz in loop] for loop, yy in ((outer, y), (inner, y), (inner, y + depth), (outer, y + depth))]
+            for a, b in zip(ring, ring[1:] + ring[:1]):
+                for j in range(m):
+                    n = (j + 1) % m
+                    part.bm.faces.new((a[j], a[n], b[n], b[j])).material_index = slot
+
+
+def terrace_lounge():
+    """Outdoor room on the open second-floor terrace, tall enough to read from the road; the beam, columns and railing stay."""
+    z, x0, x1, back = Z2B + 0.2, 0.47, 4.52, 2.75
+    M["cane"] = Mat("Natural cane", (0.50, 0.33, 0.175), 0.55).mat
+    M["cushion"] = Mat("Outdoor fabric - ivory", (0.62, 0.575, 0.49), 0.95).mat
+    M["accent"] = Mat("Outdoor fabric - rust", (0.33, 0.115, 0.055), 0.95).mat
+    # Pergola behind the existing beam
+    p = Part("Terrace pergola", bv.GARDEN)
+    top = 10.34
+    for x in (x0, x1 - 0.08):
+        p.box((x, back - 0.08, z), (x + 0.08, back, top), "char")
+        p.box((x, 0.2, top - 0.16), (x + 0.08, back, top), "char")
+    p.box((x0, back - 0.08, top - 0.16), (x1, back, top), "char")
+    nx, ny = 9, 6                                             # timber grid with a small spot in every second field
+    gx, gy = (x1 - x0 - 0.16) / nx, (back - 0.36) / ny
+    for i in range(1, nx):
+        p.box((x0 + 0.08 + i * gx - 0.02, 0.28, top - 0.13), (x0 + 0.08 + i * gx + 0.02, back - 0.08, top - 0.01), "teak_c")
+    for k in range(ny + 1):
+        p.box((x0 + 0.08, 0.28 + k * gy - 0.02, top - 0.132), (x1 - 0.08, 0.28 + k * gy + 0.02, top - 0.012), "teak_h")
+    p.box((x0 + 0.08, 0.26, top - 0.02), (x1 - 0.08, back - 0.08, top - 0.005), "walnut_h")
+    for i in range(nx):
+        for k in range(ny):
+            if (i + k) % 2 == 0:
+                x, y = x0 + 0.08 + (i + 0.5) * gx, 0.28 + (k + 0.5) * gy
+                p.tube((x, y, top - 0.028), (x, y, top - 0.018), 0.03, 0.03, "lamp", 14)
+    p.done(0.002)
+    # Terracotta jaali on the front, under the existing beam: open blocks lit from behind; the right part stays open to the seating
+    p = Part("Terracotta jaali wall", bv.GARDEN)
+    ja, jb = 0.46, 2.92
+    jaali_wall(p, ja, jb, z, Z3B - 0.37, 0.0, 0.13, "terra")
+    p.box((jb, -0.03, z), (jb + 0.06, 0.16, Z3B - 0.36), "char")
+    p.box((0.42, -0.02, z), (ja, 0.15, Z3B - 0.36), "char")
+    p.box((ja, 0.18, Z3B - 0.40), (jb, 0.21, Z3B - 0.37), "strip")
+    p.box((ja, 0.18, z + 0.01), (jb, 0.21, z + 0.04), "strip")
+    p.done(0.002)
+    # Back screen of teak fins
+    p = Part("Terrace back screen", bv.GARDEN)
+    f = Face(p, back - 0.09)
+    p.box((x0 + 0.08, back - 0.09, z), (3.50, back - 0.03, top - 0.16), "char")
+    clad(f, x0 + 0.08, 2.60, z, top - 0.16, ("flute", "teak_v", 0.085, 0.048, 0.045))
+    light_line(p, 2.64, back - 0.09, z, top - 0.16)
+    clad(f, 2.68, 3.50, z, top - 0.16, ("flute", "teak_v", 0.085, 0.048, 0.045))
+    p.done(0.002)
+    # Sofa in an L, low table, floor lanterns
+    p = Part("Terrace sofa frame", bv.GARDEN)
+    q = Part("Terrace sofa cushions", bv.GARDEN)
+    def mir(v):                                               # laid out from the right, turned to the left end
+        return (4.75 - v[0], *v[1:])
+
+    def mbox(part, lo, hi, key):
+        part.box((4.75 - hi[0], *lo[1:]), (4.75 - lo[0], *hi[1:]), key)
+    mbox(p, (1.75, 1.55, z + 0.10), (4.05, 2.45, z + 0.24), "teak_h")
+    mbox(p, (3.25, 0.62, z + 0.10), (4.10, 1.55, z + 0.24), "teak_h")
+    mbox(p, (1.75, 2.38, z + 0.24), (4.10, 2.46, z + 0.74), "teak_h")
+    mbox(p, (4.03, 0.62, z + 0.24), (4.11, 2.46, z + 0.74), "teak_h")
+    for a, b in ((1.78, 2.52), (2.54, 3.26)):
+        mbox(q, (a, 1.57, z + 0.25), (b, 2.36, z + 0.43), "cushion")
+        mbox(q, (a + 0.02, 2.15, z + 0.43), (b - 0.02, 2.36, z + 0.93), "cushion")
+    for a, b in ((0.64, 1.54), (1.57, 2.36)):
+        mbox(q, (3.28, a, z + 0.25), (4.01, b, z + 0.43), "cushion")
+        mbox(q, (3.80, a + 0.02, z + 0.43), (4.01, b - 0.02, z + 0.93), "cushion")
+    for x, y, k in ((1.98, 2.02, "accent"), (3.02, 2.03, "accent"), (3.70, 0.90, "accent"), (3.72, 1.85, "teak_h")):
+        if k == "accent":
+            mbox(q, (x - 0.21, y - 0.05, z + 0.45), (x + 0.21, y + 0.08, z + 0.84), k)
+    p.tube(mir((2.45, 0.98, z + 0.30)), mir((2.45, 0.98, z + 0.34)), 0.42, 0.42, "slate", 40)
+    p.tube(mir((2.45, 0.98, z)), mir((2.45, 0.98, z + 0.30)), 0.16, 0.10, "char", 24)
+    for x, y, h in ((1.55, 1.35, 0.46), (3.05, 0.50, 0.34)):
+        mbox(p, (x - 0.10, y - 0.10, z), (x + 0.10, y + 0.10, z + 0.02), "black")
+        mbox(p, (x - 0.10, y - 0.10, z + h), (x + 0.10, y + 0.10, z + h + 0.02), "black")
+        for a in (-0.095, 0.085):
+            for b in (-0.095, 0.085):
+                mbox(p, (x + a, y + b, z), (x + a + 0.01, y + b + 0.01, z + h), "black")
+        p.tube(mir((x, y, z + 0.02)), mir((x, y, z + h * 0.6)), 0.035, 0.035, "lamp", 12)
+    p.done(0.004)
+    q.done(0.045)
+    # Hanging cane chair near the front, where it shows over the railing
+    p = Part("Hanging cane chair", bv.GARDEN)
+    c = (3.72, 0.80, z + 1.36)
+    woven(p, c, (0.55, 0.48, 0.84), "cane", 0.0075, 0.80)
+    p.tube((c[0], c[1], c[2] + 0.82), (c[0], c[1], top - 0.1), 0.009, 0.009, "char", 8)
+    p.done()
+    q = Part("Chair cushion", bv.GARDEN)
+    q.box((c[0] - 0.33, c[1] - 0.28, c[2] - 0.64), (c[0] + 0.33, c[1] + 0.28, c[2] - 0.46), "cushion")
+    q.box((c[0] - 0.30, c[1] + 0.12, c[2] - 0.46), (c[0] + 0.30, c[1] + 0.28, c[2] + 0.20), "cushion")
+    q.box((c[0] - 0.19, c[1] - 0.02, c[2] - 0.45), (c[0] + 0.19, c[1] + 0.10, c[2] - 0.08), "accent")
+    q.done(0.05)
+    # Woven lanterns at three heights
+    p = Part("Woven lanterns", bv.GARDEN)
+    for x, y, zz, r, h in ((3.22, 1.75, 9.62, 0.24, 0.29), (2.30, 1.05, 9.50, 0.20, 0.24), (1.30, 1.05, 9.35, 0.23, 0.28)):
+        woven(p, (x, y, zz), (r, r, h), "cane", 0.0045, 0.0, 11, 22, 1.2)
+        p.tube((x, y, zz + h * 0.97), (x, y, top - 0.1), 0.004, 0.004, "black", 6)
+        p.tube((x, y, zz - 0.07), (x, y, zz + 0.07), 0.055, 0.055, "lamp", 16)
+        light("Lantern", "POINT", (x, y, zz), 16 if DUSK else 4, (1.0, 0.68, 0.38), shadow_soft_size=0.06)
+    p.done()
+    # Planting at both ends, creepers from the pergola edge
+    p = Part("Terrace tall planting", bv.GARDEN)
+    for x, y in ((4.22, 2.2), (4.26, 0.42)):
+        p.tube((x, y, z), (x, y, z + 0.5), 0.14, 0.19, "char", 28)
+        p.tube((x, y, z + 0.49), (x, y, z + 0.505), 0.17, 0.17, "soil", 28)
+    broad(p, 4.26, 0.42, z + 0.47, 0.95, 9)
+    trailing(p, 2.75, 3.5, back - 0.16, top - 0.18, 0.05, (0.3, 1.1), 50)
+    p.done()
+    bv.palm("Areca lounge 1", 4.22, 2.2, z + 0.47, 1.75, pot=False)
+    e = 1.0 if DUSK else 0.25
+    light("Pergola glow", "AREA", (2.5, 1.4, top - 0.2), 26 * e, (1.0, 0.74, 0.46), aim=(2.5, 1.5, z), size=2.2)
+    light("Pergola uplight", "AREA", (2.4, 1.3, z + 1.0), 30 * e, (1.0, 0.74, 0.46), aim=(2.4, 1.4, top), size=1.6)
+    light("Jaali graze", "AREA", (1.7, -0.45, z + 0.10), 10 * e, (1.0, 0.76, 0.50), aim=(1.7, 0.0, top), size=1.6)
+    light("Jaali glow", "AREA", (1.7, 1.0, z + 1.6), 30 * e, (1.0, 0.70, 0.38), aim=(1.7, 0.1, z + 1.7), size=2.4)
 
 
 def ground():
@@ -647,10 +860,12 @@ class Evening(Design):
     title = "Evening charcoal"
     bands = ("char",) * 3
     soffit, led = "walnut_c", True
-    recess = ("board", "concrete", 0.14, 0.137, 0.006)
+    recess = ("panel", "trav", 1.2, 0.8) if "--travertine" in ARG else ("ashlar", "ashlar")
     left = ("flute", "concrete", 0.09, 0.05, 0.03)
     terrace = ("board", "concrete", 0.14, 0.137, 0.006)
     pier, low = ("panel", "slate", 0.6, 0.6), ("flute", "concrete", 0.07, 0.042, 0.028)
+    lounge = True
+    side = ("board", "concrete", 0.14, 0.137, 0.006)          # sides of the block
     swap = {"Columns clad": {"granite": "slate"}, "First floor walls": {"paint": "concrete"}, "Terrace column": {"acp": "char"},
             "Ramp - cobble": {"cobble": "pave"}, "Side walls": {"acp": "char", "paint_side": "concrete"}}
 
@@ -661,23 +876,106 @@ class Evening(Design):
             clad(Face(p, y), XB0 + 0.15, XB1 - 0.15, z0, z1, ("flute", "teak_v", 0.085, 0.048, 0.045))
             for a in (XB0 + 0.12, XB1 - 0.12):
                 light_line(p, a, y - 0.01, z0, z1)
-        block_core(front, ("board", "concrete", 0.14, 0.137, 0.006), ("board", "concrete", 0.14, 0.137, 0.006))
+        block_core(front, self.side, self.side)
         if DUSK:                                              # wash down the teak and the balcony walls, from the slab edges
             light("Teak wash", "AREA", ((XB0 + XB1) / 2, -PB - 0.22, Z1B - 0.05), 26, (1.0, 0.72, 0.44), aim=((XB0 + XB1) / 2, -PB, Z2B), size=1.2)
             light("Balcony wash", "AREA", (6.9, -0.35, Z2B - 0.10), 34, (1.0, 0.76, 0.50), aim=(6.9, 0.0, Z1T), size=3.0)
             light("Terrace wash", "AREA", (6.7, -0.35, Z3B - 0.10), 20, (1.0, 0.76, 0.50), aim=(6.7, 0.0, Z2T), size=2.6)
 
 
+class Evening2(Evening):
+    """Five materials: 1 limestone, 2 dark grey stone, 3 teak fins, 4 terracotta jaali, 5 charcoal metal."""
+    title = "Evening charcoal, five materials"
+    recess = left = side = ("panel", "lime", 1.0, 1.5)
+    terrace = ("panel", "lime", 1.3, 1.5)
+    pier, low = ("panel", "basalt", 0.6, 0.6), ("panel", "basalt", 1.0, 0.62)
+    entry = ("flute", "teak_v", 0.085, 0.060, 0.02)
+    swap = {"Columns clad": {"granite": "basalt"}, "First floor walls": {"paint": "lime"}, "Terrace column": {"acp": "char"}, "Terrace structure": {"paint": "lime"},
+            "Ramp - cobble": {"cobble": "pave"}, "Side walls": {"acp": "char", "paint_side": "lime"}}
+
+    def block(self):
+        super().block()
+        # Right-hand wall of the first floor in the second material, 0.25 m forward of the door wall, windows as they are
+        p = Part("Forward wall, first floor")
+        x0, x1, z0, z1, y = 6.18, 10.40, Z1B + 0.2, Z2B - 0.02, -0.25
+        holes = [(6.58, 8.30, z0, 5.93), (8.51, 9.28, 5.05, 5.95)]
+        for a, b, lo, hi in pieces(x0, x1, z0, z1, holes):
+            p.box((a, y, lo), (b, 0.0, hi), "basalt")
+        clad(Face(p, y), x0, x1, z0, z1, ("rock", "rock", 0.016, 0.13) if "--rock" in ARG else ("panel", "basalt", 1.05, 0.62), holes)
+        for u0, u1, lo, hi in holes:                          # slim metal reveals
+            for q in ((u0, u1, hi - 0.02, hi), (u0, u0 + 0.02, lo, hi), (u1 - 0.02, u1, lo, hi), (u0, u1, lo, lo + 0.02)):
+                p.box((q[0], y - 0.035, q[2]), (q[1], 0.0, q[3]), "black")
+        p.box((x0 - 0.04, -0.16, z0), (x0, -0.12, z1), "black")
+        p.box((x0 - 0.046, -0.152, z0 + 0.03), (x0 - 0.039, -0.128, z1 - 0.03), "strip")
+        p.done(0.002)
+        for x in (6.38, 7.44, 8.40, 9.80):
+            light("Stone graze", "SPOT", (x, y - 0.24, Z2B - 0.05), 42 if DUSK else 8, (1.0, 0.72, 0.45), aim=(x, y, Z1T + 0.4), spot_size=1.5, spot_blend=1.0, shadow_soft_size=0.02)
+
+    def partition(self):
+        """Safety screen on the low compound wall, up to the height of the gates: upright flats in a frame."""
+        p = Part("Safety partition", bv.GATES)
+        u0, u1, z0, z1, y = PIERS[1][1] + 0.02, PIERS[2][0] - 0.02, bv.LOW_WALL_H + 0.02, 1.78, GATE_Y + 0.07
+        for lo, hi in ((z0 + 0.03, z0 + 0.07), (z1 - 0.05, z1)):
+            p.box((u0, y - 0.025, lo), (u1, y + 0.025, hi), "char")
+        n = round((u1 - u0) / 0.11)
+        for i in range(n + 1):
+            x = u0 + 0.008 + (u1 - u0 - 0.016) * i / n
+            p.box((x - 0.008, y - 0.022, z0), (x + 0.008, y + 0.022, z1 - 0.05), "char")
+        p.done(0.001)
+
+    def garden(self):
+        self.partition()
+        y = GATE_Y - 0.04
+        p = Part("Light grooves in the low wall", bv.GATES)
+        for x in (7.35, 8.05, 8.75, 9.45):
+            p.box((x - 0.035, y - 0.004, ROAD_Z + 0.18), (x + 0.035, y + 0.02, bv.LOW_WALL_H - 0.12), "black")
+            p.box((x - 0.016, y - 0.008, ROAD_Z + 0.22), (x + 0.016, y, bv.LOW_WALL_H - 0.16), "strip")
+        p.done()
+        p = Part("Pebble bed", bv.GARDEN)
+        slot = p.slot("pebble")
+        for _ in range(1500):
+            x, yy = rng.uniform(6.40, 8.15), rng.uniform(-5.48, -3.75)
+            r = rng.uniform(0.028, 0.058)
+            m = Matrix.Translation((x, yy, ROAD_Z + 0.115 + rng.uniform(0, 0.03))) @ Matrix.Rotation(rng.uniform(0, 6.3), 4, "Z") @ Matrix.Diagonal((r * rng.uniform(1, 1.6), r, r * 0.6, 1))
+            for v in bmesh.ops.create_icosphere(p.bm, subdivisions=2, radius=1, matrix=m)["verts"]:
+                for fc in v.link_faces:
+                    fc.material_index, fc.smooth = slot, True
+        p.done()
+        p = Part("Cycad", bv.GARDEN)
+        c = Vector((7.35, -4.60, ROAD_Z + 0.12))
+        bv.tube_path(p, [c + Vector((0, 0, h)) for h in (0, 0.10, 0.22, 0.32)], [0.13, 0.155, 0.14, 0.09], "bark" if "bark" in M else "soil", 20, 0.35)
+        for k in range(46):
+            t, lift = k * 2.4, 1.35 - 1.25 * k / 46
+            d = Vector((math.cos(t), math.sin(t), lift)).normalized()
+            frond(p, c + Vector((0, 0, 0.30)), d, rng.uniform(0.62, 0.80), 0.15, 34, rng.uniform(0.7, 1.1), "palm")
+        p.done()
+        p = Part("Garden lanterns", bv.GARDEN)
+        for x, yy in ((6.62, -5.25), (8.0, -5.2)):
+            z = ROAD_Z + 0.14
+            p.box((x - 0.09, yy - 0.09, z), (x + 0.09, yy + 0.09, z + 0.03), "black")
+            p.box((x - 0.10, yy - 0.10, z + 0.36), (x + 0.10, yy + 0.10, z + 0.39), "black")
+            for i in range(5):
+                for q in ((x - 0.09 + i * 0.0425, yy - 0.09), (x - 0.09 + i * 0.0425, yy + 0.08), (x - 0.09, yy - 0.09 + i * 0.0425), (x + 0.08, yy - 0.09 + i * 0.0425)):
+                    p.box((q[0], q[1], z + 0.03), (q[0] + 0.01, q[1] + 0.01, z + 0.36), "black")
+            p.tube((x, yy, z + 0.03), (x, yy, z + 0.26), 0.04, 0.04, "lamp", 14)
+            light("Lantern", "POINT", (x, yy, z + 0.2), 7 if DUSK else 1, (1.0, 0.68, 0.38), shadow_soft_size=0.05)
+        light("Cycad uplight", "SPOT", (7.35, -5.1, ROAD_Z + 0.16), 24 if DUSK else 2, (1.0, 0.74, 0.46), aim=(7.35, -4.5, ROAD_Z + 0.9), spot_size=1.3, spot_blend=0.8, shadow_soft_size=0.03)
+        p.done()
+        q = Part("Creepers on the low wall", bv.GARDEN)
+        trailing(q, 7.08, 9.55, y - 0.05, bv.LOW_WALL_H - 0.01, 0.03, (0.08, 0.42), 48)
+        q.done()
+
+
 VIEWS = {"right": ((11.4, -16.4, 1.15), (5.0, 0, 5.55), 31), "front": ((5.5, -18.2, 1.3), (5.24, 0, 5.35), 34.5),
-         "left": ((-3.2, -14.2, 1.15), (5.0, 0, 5.15), 28), "gate": ((8.6, -9.6, 0.95), (5.9, -1.5, 2.5), 26)}
+         "left": ((-3.2, -14.2, 1.15), (5.0, 0, 5.15), 28), "terrace": ((5.2, -8.0, 9.6), (2.75, 0.6, 9.0), 40), "gate": ((8.6, -9.6, 0.95), (5.9, -1.5, 2.5), 26)}
 
 
 def build():
     global D
-    D = (Stone, Teak, Curve, Travertine, Evening)[N - 1]()
+    D = (Stone, Teak, Curve, Travertine, Evening, Evening2)[N - 1]()
     swaps.update(D.swap)
     common_materials()
-    travertine("trav", (0.43, 0.335, 0.235), (0.53, 0.43, 0.32), (0.64, 0.555, 0.44))
+    travertine("trav", (0.40, 0.325, 0.24), (0.50, 0.425, 0.33), (0.60, 0.53, 0.435))
     texture("greige_wall", "Dark greige paint", (0.115, 0.10, 0.09), (0.15, 0.132, 0.118), "plaster_c.png", 1.5, 0.8, bump=0.001, vary=0.01)
     Part.done = done
     bv.grooved, bv.fascia, bv.downlight = wall_finish, fascia, downlight
@@ -696,8 +994,14 @@ def build():
     bv.approach()
     if "--no-tree" in ARG:                                    # only to show the whole front; the tree stays on site
         bv.neem_tree = lambda: None
+    if D.lounge:
+        plain = bv.palm
+        bv.palm = lambda name, *a, **k: None if name in ("Areca terrace 2", "Areca terrace 3") else plain(name, *a, **k)
+        terrace_lounge()
     bv.planting()
     greenery()
+    if hasattr(D, "garden"):
+        D.garden()
     bv.surroundings()
     frame_trees()
     ground()

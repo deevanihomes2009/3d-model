@@ -1,6 +1,6 @@
 """Six finished designs for the front, all on the building exactly as it stands.
 
-python designs.py N OUT.png WIDTH SAMPLES [--view right|front|left|gate|terrace] [--no-tree] [--day] [--travertine] [--rock] [--solid] [--tower mix|wood|grey] [--elevation] [--crop L B R T] [--save FILE.blend]
+python designs.py N OUT.png WIDTH SAMPLES [--view right|front|left|gate|terrace|site1..site5] [--no-tree] [--day] [--travertine] [--rock] [--solid] [--tower mix|wood|grey] [--elevation] [--crop L B R T] [--save FILE.blend]
 1 Stone and garden, 2 Teak and charcoal, 3 Concrete and terracotta, 4 Travertine and walnut, 5 Evening charcoal (--day shows it by daylight, --travertine puts
 travertine in place of split stone on its first-floor balcony wall),
 6 the same evening front in five materials, with a forward stone wall (--rock: carved ivory rock), jaali terrace,
@@ -139,8 +139,9 @@ def common_materials():
     texture("char", "Charcoal metal", (0.028, 0.027, 0.027), (0.036, 0.035, 0.034), "plaster_c.png", 1.5, 0.42, 0.35, vary=0.05)
     texture("asphalt", "Road", (0.085, 0.083, 0.080), (0.205, 0.20, 0.192), "granite_c.png", 1.1, 0.42 if DUSK else 0.9, bump=0.004, height="granite_h.png", vary=0.0)
     texture("pave", "Flamed granite paving", (0.17, 0.165, 0.158), (0.33, 0.32, 0.305), "granite_c.png", 1.0, 0.75, bump=0.001, vary=0.12)
+    texture("bark", "Neem bark", (0.013, 0.010, 0.008), (0.270, 0.200, 0.150), "bark_c.png", 0.8, 0.95, bump=0.06, height="bark_h.png", vary=0.05)
     ramp = next(n for n in M["neem"].node_tree.nodes if n.type == "VALTORGB").color_ramp.elements
-    ramp[0].color, ramp[1].color = (0.055, 0.115, 0.024, 1), (0.23, 0.32, 0.08, 1)
+    ramp[0].color, ramp[1].color = (0.042, 0.098, 0.026, 1), (0.180, 0.275, 0.085, 1)
     M["gap"] = Mat("Shadow gap", (0.012, 0.011, 0.010), 0.9).mat
     for key, p in (("banana", ((0.045, 0.12, 0.02), (0.14, 0.26, 0.05))), ("trail", ((0.035, 0.10, 0.018), (0.13, 0.24, 0.05))), ("bloom", ((0.62, 0.20, 0.27), (0.80, 0.55, 0.60)))):
         m = M["shrub"].copy()
@@ -799,10 +800,27 @@ def terrace_lounge():
     light("Jaali glow", "AREA", (1.7, 1.0, z + 1.6), 30 * e, (1.0, 0.70, 0.38), aim=(1.7, 0.1, z + 1.7), size=2.4)
 
 
+def ramp_grooves():
+    """Flamed granite strips with open grooves across the ramp, so tyres grip."""
+    p = Part("Ramp strips", bv.GATES)
+    a, b = Vector((0, GATE_Y - 0.12, -0.01)), Vector((0, -5.72, ROAD_Z + 0.02))
+    run = b - a
+    d, up = run.normalized(), Vector((0, run.normalized().z, -run.normalized().y))
+    n = round(run.length / 0.15)
+    step = run.length / n
+    for k in range(n):
+        for j in range(3):
+            x0, x1 = 0.124 + j * 1.109, 0.124 + (j + 1) * 1.109 - 0.006
+            q, e = a + d * (k * step), a + d * ((k + 1) * step - 0.013)
+            p.prism([(x0, *(q + up * 0.010).yz), (x0, *(e + up * 0.010).yz), (x0, *(e - up * 0.01).yz), (x0, *(q - up * 0.01).yz)], (x1 - x0, 0, 0), "pave")
+    p.done(0.002)
+
+
 def ground():
     """Road scan and paved verge over the plain ground."""
     p = Part("Road surface", bv.CONTEXT)
     p.box((-40, -14.5, ROAD_Z), (55, -5.86, ROAD_Z + 0.004), "asphalt")
+    p.box((3.45, -5.862, ROAD_Z), (4.6, -5.3, ROAD_Z + 0.004), "asphalt")
     p.done()
 
 
@@ -933,7 +951,7 @@ class Evening2(Evening):
     entry = ("flute", "teak_v", 0.085, 0.060, 0.02)
     both = False
     swap = {"Columns clad": {"granite": "blackgranite"}, "First floor walls": {"paint": "lime"}, "Terrace column": {"acp": UP}, "Terrace structure": {"paint": "lime"},
-            "Ramp - cobble": {"cobble": "pave"}, "Side walls": {"acp": "char", "paint_side": "lime"}, "Railing": {"rail": "greymetal"}}
+            "Ramp - cobble": {"cobble": "gap"}, "Side walls": {"acp": "char", "paint_side": "lime"}, "Railing": {"rail": "greymetal"}}
 
     def block(self):
         super().block()
@@ -1067,6 +1085,8 @@ def build():
     gate("Parking gate - right leaf", 2.01, 3.63, -1)
     gate("Entrance gate", 4.77, 5.88, 1)
     bv.approach()
+    if N == 6:
+        ramp_grooves()
     if "--no-tree" in ARG:                                    # only to show the whole front; the tree stays on site
         bv.neem_tree = lambda: None
     if D.lounge:
@@ -1087,11 +1107,20 @@ def build():
     bv.DOWNLIGHTS.done()
 
 
+# Cameras solved from the site photographs: position, yaw, pitch, roll (radians), focal length and picture size in pixels
+SITE = {"site1": (9.866, -7.505, 0.824, -0.4928, -0.0409, 0.0439, 496, 1280, 720),
+         "site2": (10.225, -7.418, 1.055, -0.5143, 0.3281, 0.0616, 501, 720, 1280),
+         "site3": (0.955, -7.48, 1.656, 0.2099, 0.2387, -0.008, 429, 720, 1280),
+         "site4": (4.327, -9.414, 1.197, 0.0986, 0.2258, -0.0066, 495, 720, 1280),
+         "site5": (7.925, -9.363, 1.129, -0.3314, 0.154, -0.0333, 495, 720, 1280)}
+
+
 if __name__ == "__main__":
     out, width, samples = ARG[1], int(ARG[2]), int(ARG[3])
     build()
     sc = bv.scene
-    loc, aim, lens = VIEWS[ARG[ARG.index("--view") + 1] if "--view" in ARG else "right"]
+    view = ARG[ARG.index("--view") + 1] if "--view" in ARG else "right"
+    loc, aim, lens = VIEWS.get(view, VIEWS["right"])
     cam = bpy.data.objects.new("Design view", bpy.data.cameras.new("Design view"))
     sc.collection.objects.link(cam)
     d = Vector(aim) - Vector(loc)
@@ -1114,6 +1143,11 @@ if __name__ == "__main__":
         k = ARG.index("--crop")
         r.use_border = r.use_crop_to_border = True
         r.border_min_x, r.border_min_y, r.border_max_x, r.border_max_y = (float(v) for v in ARG[k + 1:k + 5])
+    if view in SITE:                                          # the same spot, direction and lens as the site photograph
+        x, y, z, yaw, pitch, roll, focal, w, h = SITE[view]
+        cam.location, cam.data.shift_y = (x, y, z), 0
+        cam.rotation_euler = (Matrix.Rotation(-yaw, 3, "Z") @ Matrix.Rotation(math.pi / 2 + pitch, 3, "X") @ Matrix.Rotation(-roll, 3, "Z")).to_euler()
+        cam.data.lens, r.resolution_y = 36 * focal / w, round(width * h / w)
     if "--elevation" in ARG:                                  # true front elevation, 120 px to the metre at a width of 1440
         x0, x1, z0, z1 = -0.6, W + 0.6, ROAD_Z - 0.02, 12.95
         cam.data.type, cam.data.ortho_scale, cam.data.shift_y = "ORTHO", x1 - x0, 0

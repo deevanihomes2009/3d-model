@@ -930,7 +930,7 @@ def dried_flowers(b, x, y, z, scale=1.0):
 
 
 def study_place(z, far):
-    """One boy's corner shelf tower, floating desk and chair on the west wall; far mirrors it, stopping 2 feet short of the wardrobe so its doors open."""
+    """One boy's floating desk and chair on the west wall; far mirrors it with a shelf tower at its end, stopping 2 feet short of the wardrobe so its doors open."""
     top = H[1] - 0.56
 
     def y(v):
@@ -939,19 +939,20 @@ def study_place(z, far):
     def box(x0, y0, z0, x1, y1, z1, key, put=z.box, *more):
         put(x0, min(y(y0), y(y1)), z0, x1, max(y(y0), y(y1)), z1, key, *more)
     s = -1 if far else 1
-    z.at()
-    box(.77, 7.6, 0.05, 2.15, 7.68, top, "oak", z.tall)
-    box(.77, 7.68, 0.05, .84, 9.05, top, "oak", z.tall)
-    for h in (3.95, 5.1, 6.25):
-        box(.84, 7.68, h, 1.85, 9.0, h + 0.07, "oak")
-    z.at(1.35, y(8.3), 6.32)
-    z.turned(0, 0, [(0.14, 0), (0.27, 0.12), (0.3, 0.28), (0.24, 0.45), (0.13, 0.52), (0.12, 0.56)], "ceramic", 28)
-    z.at()
-    box(1.0, 7.95, 5.17, 1.6, 8.75, 5.24, "white")
-    box(1.04, 8.0, 5.24, 1.56, 8.7, 5.31, "linen")
-    z.at(1.32, y(8.35), 5.31)
-    z.turned(0, 0, [(0.12, 0), (0.2, 0.04), (0.2, 0.3), (0.18, 0.3), (0.17, 0.06)], "ceramic", 28)
-    dried_flowers(z, 1.35, y(8.35), 4.02, 0.85)
+    if far:                                                    # no shelf tower at the window end
+        z.at()
+        box(.77, 7.6, 0.05, 2.15, 7.68, top, "oak", z.tall)
+        box(.77, 7.68, 0.05, .84, 9.05, top, "oak", z.tall)
+        for h in (3.95, 5.1, 6.25):
+            box(.84, 7.68, h, 1.85, 9.0, h + 0.07, "oak")
+        z.at(1.35, y(8.3), 6.32)
+        z.turned(0, 0, [(0.14, 0), (0.27, 0.12), (0.3, 0.28), (0.24, 0.45), (0.13, 0.52), (0.12, 0.56)], "ceramic", 28)
+        z.at()
+        box(1.0, 7.95, 5.17, 1.6, 8.75, 5.24, "white")
+        box(1.04, 8.0, 5.24, 1.56, 8.7, 5.31, "linen")
+        z.at(1.32, y(8.35), 5.31)
+        z.turned(0, 0, [(0.12, 0), (0.2, 0.04), (0.2, 0.3), (0.18, 0.3), (0.17, 0.06)], "ceramic", 28)
+        dried_flowers(z, 1.35, y(8.35), 4.02, 0.85)
     # Floating desk, thick front with drawers
     z.at()
     box(.84, 7.68, 2.1, 2.9, 12.4, 2.56, "oak", z.soft, 0.015, 2)
@@ -973,7 +974,7 @@ def study_place(z, far):
 
 
 def kids_room(z):
-    """Light oak, white and black, for two boys: matching desks with shelf towers on the west wall, low cabinets between."""
+    """Light oak, white and black, for two boys: matching desks on the west wall, a shelf tower at the wardrobe end, low cabinets between."""
     z.remap = {"gold": "black", "veneer": "oak", "calacatta": "white"}
     z.top.remap = dict(z.remap)
     for far in (False, True):

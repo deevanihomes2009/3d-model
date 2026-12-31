@@ -1,6 +1,6 @@
 """Six finished designs for the front, all on the building exactly as it stands.
 
-python designs.py N OUT.png WIDTH SAMPLES [--view right|front|left|gate|terrace] [--no-tree] [--day] [--travertine] [--rock] [--solid] [--tower mix|wood|grey] [--crop L B R T] [--save FILE.blend]
+python designs.py N OUT.png WIDTH SAMPLES [--view right|front|left|gate|terrace] [--no-tree] [--day] [--travertine] [--rock] [--solid] [--tower mix|wood|grey] [--elevation] [--crop L B R T] [--save FILE.blend]
 1 Stone and garden, 2 Teak and charcoal, 3 Concrete and terracotta, 4 Travertine and walnut, 5 Evening charcoal (--day shows it by daylight, --travertine puts
 travertine in place of split stone on its first-floor balcony wall),
 6 the same evening front in five materials, with a forward stone wall (--rock: carved ivory rock), jaali terrace,
@@ -176,8 +176,16 @@ def pieces(u0, u1, z0, z1, holes):
                 yield a, b, lo, hi
 
 
+AREAS = {}                                                    # (part, material) -> square metres of cladding, for the material key
+
+
+def measure(name, key, area):
+    AREAS[name, key] = AREAS.get((name, key), 0) + area
+
+
 def clad(f, u0, u1, z0, z1, style, holes=()):
     kind, key, *a = style
+    measure(f.p.name, key, sum((b - a_) * (hi - lo) for a_, b, lo, hi in pieces(u0, u1, z0, z1, holes)))
     if kind == "panel":                                       # large sheets or tiles
         wide, high = a
         nu, nz = max(1, round((u1 - u0) / wide)), max(1, round((z1 - z0) / high))
@@ -368,6 +376,7 @@ def fascia(part, pts, z0, z1, key="acp", panel=1.22):
     for r in runs:
         if len(r) > 1:
             _fascia(part, r, z0, z1, D.bands[k], 1.75)
+            measure(part.name, D.bands[k], (z1 - z0) * sum(math.dist(a[:2], b[:2]) for a, b in zip(r, r[1:])))
 
 
 _down = bv.downlight
@@ -386,6 +395,7 @@ def soffits():
         p = Part("Timber ceilings")
         for x0, x1, y0, y1, z in areas:
             p.box((x0, y0, z - 0.004), (x1, y1, z - 0.001), "gap")
+            measure(p.name, D.soffit, (x1 - x0) * (y1 - y0))
             n = max(1, round((y1 - y0) / 0.115))
             d = (y1 - y0) / n
             for i in range(n):
@@ -679,6 +689,7 @@ def woven(part, c, r, key, gauge=0.006, open_front=0.0, rings=15, ribs=30, twist
 
 def jaali_wall(part, u0, u1, z0, z1, y, depth, key, cell=0.21):
     """See-through wall of fired-clay blocks: square frames, each with a leaf-shaped opening turned the other way."""
+    measure(part.name, key, (u1 - u0) * (z1 - z0))
     nu, nz = round((u1 - u0) / cell), round((z1 - z0) / cell)
     du, dz = (u1 - u0) / nu, (z1 - z0) / nz
     for i in range(nu):
@@ -1058,9 +1069,10 @@ def build():
     greenery()
     if hasattr(D, "garden"):
         D.garden()
-    bv.surroundings()
-    frame_trees()
-    ground()
+    if "--elevation" not in ARG:                              # the flat elevation for the material key shows the house alone
+        bv.surroundings()
+        frame_trees()
+        ground()
     bv.sky_and_sun()
     clouds(not DUSK)
     bv.cameras()
@@ -1094,6 +1106,14 @@ if __name__ == "__main__":
         k = ARG.index("--crop")
         r.use_border = r.use_crop_to_border = True
         r.border_min_x, r.border_min_y, r.border_max_x, r.border_max_y = (float(v) for v in ARG[k + 1:k + 5])
+    if "--elevation" in ARG:                                  # true front elevation, 120 px to the metre at a width of 1440
+        x0, x1, z0, z1 = -0.6, W + 0.6, ROAD_Z - 0.02, 12.95
+        cam.data.type, cam.data.ortho_scale, cam.data.shift_y = "ORTHO", x1 - x0, 0
+        cam.location, cam.rotation_euler = ((x0 + x1) / 2, -30, (z0 + z1) / 2), (math.pi / 2, 0, 0)
+        r.resolution_y, r.film_transparent, r.image_settings.color_mode = round(width * (z1 - z0) / (x1 - x0)), True, "RGBA"
+        sc.world.cycles_visibility.glossy = False             # the sky's mirror image would turn the polished black granite grey
+        for (name, key), v in sorted(AREAS.items()):
+            print(f"AREA {name} | {key} | {v:.2f} m2 | {v * 10.764:.0f} sq ft")
     if "--save" in ARG:
         bpy.ops.wm.save_as_mainfile(filepath=ARG[ARG.index("--save") + 1], compress=True)
     sc.view_settings.exposure = 0.25 if not DUSK else 0.85

@@ -230,8 +230,8 @@ def moulding(f, a, b, lo, hi, shape, key, smooth=False):
     for i in range(n - 1):
         q = bm.faces.new((v[0][i], v[0][i + 1], v[1][i + 1], v[1][i]))
         q.material_index, q.smooth = slot, smooth and 0 < i < n - 2
-    bm.faces.new(v[0][::-1]).material_index = slot
-    bm.faces.new(v[1]).material_index = slot
+    for ring in (v[0][::-1], v[1]):                           # ends on their own points, so they do not bend the smooth shading
+        bm.faces.new([bm.verts.new(q.co) for q in ring]).material_index = slot
 
 
 def lit_tiles(f, u0, u1, z0, z1, kind, key, holes):

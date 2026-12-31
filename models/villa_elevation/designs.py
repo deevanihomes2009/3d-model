@@ -123,6 +123,7 @@ def common_materials():
     texture("teak_v", "Teak-finish louvre", (0.185, 0.077, 0.030), (0.42, 0.205, 0.090), "dark_wood_c.png", 1.5, 0.5, bump=0.001, turn=True, vary=0.13)
     texture("lime", "Honed limestone panel", (0.43, 0.365, 0.28), (0.565, 0.495, 0.40), "stone_c.png", 2.6, 0.6, bump=0.001, height="sandstone_h.png", vary=0.035)
     texture("rock", "Carved ivory rock", (0.42, 0.36, 0.28), (0.66, 0.60, 0.51), "sandstone_c.png", 1.4, 0.9, bump=0.012, height="rock_h.png", vary=0.0)
+    texture("basalt", "Dark grey stone slab", (0.046, 0.046, 0.048), (0.082, 0.081, 0.082), "stone_c.png", 1.5, 0.45, bump=0.002, height="slate_c.png", vary=0.12)
     texture("blackgranite", "Black granite, polished", (0.0045, 0.0045, 0.005), (0.036, 0.036, 0.038), "granite_c.png", 0.40, 0.10, vary=0.10)
     texture("clay", "Flexible clay panel", (0.034, 0.035, 0.037), (0.086, 0.088, 0.091), "sandstone_c.png", 1.1, 0.95, bump=0.002, height="sandstone_c.png", vary=0.02)
     texture("greymetal", "Grey powder-coated metal", (0.165, 0.168, 0.172), (0.200, 0.203, 0.207), "plaster_c.png", 1.5, 0.45, 0.25, vary=0.04)
@@ -509,6 +510,18 @@ def greenery():
         border(q, x0 + 0.12, x1 - 0.08, y + 0.13, z + 0.22, 0.40)
         broad(q, x0 + 0.3, y + 0.15, z + 0.2, 0.95, 9)
         trailing(q, x0 + 0.05, x1 - 0.05, y - 0.22, z + 0.02, 0.03, (0.15, 0.6))
+    if N == 6:                                                # creepers on both balcony floors, longer at the ends than in the middle
+        for x0, x1, y, z, drop, dense in ((XR0 + 0.15, XR0 + 1.35, -PR, Z1T, (0.2, 0.85), 60), (XR0 + 1.35, XR0 + 2.3, -PR, Z1T, (0.08, 0.35), 38),
+                                          (W - 2.1, W - 0.25, -PR, Z1T, (0.2, 0.85), 60), (0.12, 1.3, -PL, Z1T, (0.2, 0.8), 60),
+                                          (XR0 + 0.15, XR0 + 1.7, -PR, Z2T, (0.2, 0.9), 60), (W - 2.6, W - 0.25, -PR, Z2T, (0.2, 0.9), 60),
+                                          (W - 3.4, W - 2.6, -PR, Z2T, (0.08, 0.35), 38), (0.12, 1.0, -PL, Z2T, (0.2, 0.8), 60)):
+            trailing(q, x0, x1, y - 0.06, z + 0.02, 0.03, drop, dense)
+        for x0, x1, y, z in ((XR0 + 0.25, XR0 + 1.15, -PR + 0.16, Z1T), (0.16, 0.80, -PL + 0.16, Z2T)):
+            p.box((x0, y, z - 0.10), (x1, y + 0.26, z + 0.22), "pot")
+            border(q, x0 + 0.12, x1 - 0.08, y + 0.13, z + 0.22, 0.34)
+        zt = Z3B - 0.38                                       # and on the front of the jaali: full at the left, thin along the top, a tail at the right
+        for x0, x1, drop, dense in ((0.40, 0.95, (0.9, 2.5), 105), (0.95, 1.5, (0.3, 1.3), 75), (1.5, 2.5, (0.06, 0.45), 55), (2.5, 2.98, (0.3, 1.3), 80)):
+            trailing(q, x0, x1, -0.035, zt, 0.03, drop, dense)
     p.done(0.004)
     q.done()
     q = Part("Front bed", bv.GARDEN)
@@ -852,7 +865,7 @@ class Evening(Design):
     pier, low = ("panel", "slate", 0.6, 0.6), ("flute", "concrete", 0.07, 0.042, 0.028)
     lounge = True
     side = ("board", "concrete", 0.14, 0.137, 0.006)          # sides of the block
-    lines = ()
+    both = True                                               # light lines on both sides of the wood, or one only, a foot in from the left
     swap = {"Columns clad": {"granite": "slate"}, "First floor walls": {"paint": "concrete"}, "Terrace column": {"acp": "char"},
             "Ramp - cobble": {"cobble": "pave"}, "Side walls": {"acp": "char", "paint_side": "concrete"}}
 
@@ -860,11 +873,9 @@ class Evening(Design):
         def front(p, y, z0, z1):
             for a, b in ((XB0, XB0 + 0.09), (XB1 - 0.09, XB1)):
                 p.box((a, y - 0.09, z0), (b, y, z1), "char")
-            clad(Face(p, y), XB0 + 0.15, XB1 - 0.15, z0, z1, ("flute", "teak_v", 0.085, 0.048, 0.045))
-            for a in (XB0 + 0.12, XB1 - 0.12):
+            clad(Face(p, y), XB0 + (0.15 if self.both else 0.09), XB1 - (0.15 if self.both else 0.09), z0, z1, ("flute", "teak_v", 0.085, 0.048, 0.045))
+            for a in (XB0 + 0.12, XB1 - 0.12) if self.both else (XB0 + 0.12 + 0.305,):
                 light_line(p, a, y - 0.01, z0, z1)
-            for a, lo, hi in self.lines:                      # staggered light lines on the wood itself
-                light_line(p, a, y - 0.012, lo, hi)
         block_core(front, self.side, self.side)
         if DUSK:                                              # wash down the teak and the balcony walls, from the slab edges
             light("Teak wash", "AREA", ((XB0 + XB1) / 2, -PB - 0.22, Z1B - 0.05), 26, (1.0, 0.72, 0.44), aim=((XB0 + XB1) / 2, -PB, Z2B), size=1.2)
@@ -880,7 +891,7 @@ class Evening2(Evening):
     pier, low = ("panel", "blackgranite", 0.6, 0.6), ("panel", "blackgranite", 1.0, 0.62)
     gate = ("flute", "greymetal", 0.06, 0.036, 0.022)
     entry = ("flute", "teak_v", 0.085, 0.060, 0.02)
-    lines = ((2.85, 4.35, 6.55), (3.28, 3.62, 5.55), (3.71, 4.95, 7.02))
+    both = False
     swap = {"Columns clad": {"granite": "blackgranite"}, "First floor walls": {"paint": "lime"}, "Terrace column": {"acp": "char"}, "Terrace structure": {"paint": "lime"},
             "Ramp - cobble": {"cobble": "pave"}, "Side walls": {"acp": "char", "paint_side": "lime"}}
 
@@ -922,13 +933,13 @@ class Evening2(Evening):
         p.done(0.001)
 
     def solid_wall(self, y):
-        """The low wall built up solid to 1.80 m in black granite; the meter box keeps its opening."""
+        """The low wall built up solid to 1.80 m in dark grey stone slabs; the meter box keeps its opening."""
         p = Part("Solid compound wall", bv.GATES)
         u0, u1, meter = PIERS[1][1] + 0.02, PIERS[2][0] - 0.02, [(9.60, 10.02, 0.13, 0.63)]
         for a, b, lo, hi in pieces(u0, u1, ROAD_Z, 1.76, meter):
-            p.box((a, y + 0.02, lo), (b, GATE_Y - 0.03, hi), "blackgranite")
-        p.box((u0, GATE_Y - 0.03, bv.LOW_WALL_H - 0.02), (u1, GATE_Y + 0.20, 1.76), "blackgranite")
-        clad(Face(p, y + 0.02), u0, u1, ROAD_Z, 1.76, ("panel", "blackgranite", 1.0, 0.77), meter)
+            p.box((a, y + 0.02, lo), (b, GATE_Y - 0.03, hi), "basalt")
+        p.box((u0, GATE_Y - 0.03, bv.LOW_WALL_H - 0.02), (u1, GATE_Y + 0.20, 1.76), "basalt")
+        clad(Face(p, y + 0.02), u0, u1, ROAD_Z, 1.76, ("panel", "basalt", 1.0, 0.77), meter)
         p.box((u0, y - 0.03, 1.76), (u1, GATE_Y + 0.23, 1.80), "granite")
         p.done(0.002)
 

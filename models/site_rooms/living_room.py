@@ -1,5 +1,5 @@
 """First-floor living area: the sofa wall finished with raised arch mouldings, globe wall lights and one large picture.
-python living_room.py OUT.png WIDTH SAMPLES [--garden | --tv | --corner 1..7] [--option 1|2] [--art PICTURE.png] [--brown] [--plain] [--paper WALLPAPER.png] [--cranes CRANES.png] [--save FILE.blend]
+python living_room.py OUT.png WIDTH SAMPLES [--garden | --tv | --corner 1..7] [--option 1|2] [--art PICTURE.png] [--crop L B R T] [--brown] [--plain] [--paper WALLPAPER.png] [--cranes CRANES.png] [--save FILE.blend]
 Views: the sofa wall, the planters and dining table (--garden), the TV wall (--tv); --brown is the second colour scheme.
 
 Sizes were read from the site photo and checked against the plan. X runs along the sofa wall from the children's-room corner,
@@ -1342,5 +1342,20 @@ if __name__ == "__main__":
     cam.data.shift_y = -0.075 if corner else dict(room=0.015, garden=0.035, tv=-0.045)[view]
     if "--save" in sys.argv:
         bpy.ops.wm.save_as_mainfile(filepath=sys.argv[sys.argv.index("--save") + 1], compress=True)
+    c = sc.cycles
+    if samples >= 24:                                                                               # delivery quality
+        c.denoising_input_passes, c.denoising_prefilter = "RGB_ALBEDO_NORMAL", "ACCURATE"
+        if hasattr(c, "denoising_quality"):
+            c.denoising_quality = "HIGH"
+        import build_plan as bp
+        for m in bp.M.values():
+            for n in m.node_tree.nodes:
+                if n.type == "BEVEL":
+                    n.samples = 6
+    if "--crop" in sys.argv:                                                                        # part of the frame, left bottom right top from 0 to 1
+        k = sys.argv.index("--crop")
+        r = sc.render
+        r.use_border = r.use_crop_to_border = True
+        r.border_min_x, r.border_min_y, r.border_max_x, r.border_max_y = (float(v) for v in sys.argv[k + 1:k + 5])
     sc.view_settings.use_white_balance, sc.view_settings.white_balance_temperature = True, 5700
     render(sc, out, samples, {2: 0.05, 3: -0.05}.get(corner, 0.1))

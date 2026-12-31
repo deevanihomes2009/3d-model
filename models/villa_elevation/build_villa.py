@@ -538,6 +538,8 @@ def structure():
             inn = Vector((-d.y, d.x, 0)) * 0.12
             a, b = Vector((xa, ya, z0)), Vector((xb, yb, z0))
             p.prism([a, b, b + inn, a + inn], (0, 0, z1 - z0 - 0.02), "acp_wood")
+            if z0 < 4 and ya == yb == -PB:                    # the block's cladding runs past the first-floor slab
+                continue
             e, o = d * 0.045, inn * -0.38
             top = Vector((0, 0, z1 - z0 - 0.02))
             p.prism([a + o + top - e, b + o + top + e, b + inn + top + e, a + inn + top - e], (0, 0, 0.025), "granite")

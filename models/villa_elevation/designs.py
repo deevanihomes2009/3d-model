@@ -912,7 +912,7 @@ class Evening2(Evening):
     entry = ("flute", "teak_v", 0.085, 0.060, 0.02)
     both = False
     swap = {"Columns clad": {"granite": "blackgranite"}, "First floor walls": {"paint": "lime"}, "Terrace column": {"acp": "char"}, "Terrace structure": {"paint": "lime"},
-            "Ramp - cobble": {"cobble": "pave"}, "Side walls": {"acp": "char", "paint_side": "lime"}}
+            "Ramp - cobble": {"cobble": "pave"}, "Side walls": {"acp": "char", "paint_side": "lime"}, "Railing": {"rail": "greymetal"}}
 
     def block(self):
         super().block()

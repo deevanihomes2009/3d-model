@@ -1,6 +1,6 @@
 """Six finished designs for the front, all on the building exactly as it stands.
 
-python designs.py N OUT.png WIDTH SAMPLES [--view right|front|left|gate|terrace] [--no-tree] [--day] [--travertine] [--rock] [--solid] [--crop L B R T] [--save FILE.blend]
+python designs.py N OUT.png WIDTH SAMPLES [--view right|front|left|gate|terrace] [--no-tree] [--day] [--travertine] [--rock] [--solid] [--tower mix|wood|grey] [--crop L B R T] [--save FILE.blend]
 1 Stone and garden, 2 Teak and charcoal, 3 Concrete and terracotta, 4 Travertine and walnut, 5 Evening charcoal (--day shows it by daylight, --travertine puts
 travertine in place of split stone on its first-floor balcony wall),
 6 the same evening front in five materials, with a forward stone wall (--rock: carved ivory rock), jaali terrace,
@@ -326,10 +326,29 @@ def done(self, bevel=0.0):
     return _done(self, bevel)
 
 
+def end_wall(part, x0, x1, z0, z1, y, holes):
+    """The tall wall where the roof railing ends: grey clay panels, teak fins, or teak over the door with grey beside it."""
+    kind = ARG[ARG.index("--tower") + 1] if "--tower" in ARG else "mix"
+    f, wood, grey = Face(part, y), ("flute", "teak_v", 0.085, 0.048, 0.045), ("clay", "clay", 0.60)
+    if kind == "mix":
+        m = holes[0][1] + 0.05
+        clad(f, x0, m, z0, z1, wood, holes)
+        f.box(m, m + 0.02, z0, z1, 0.0, 0.055, "black")
+        clad(f, m + 0.02, x1, z0, z1, grey, holes)
+    else:
+        clad(f, x0, x1, z0, z1, wood if kind == "wood" else grey, holes)
+    part.box((x0, y - 0.075, z1), (x1, y - 0.03, z1 + 0.052), "black")                     # cap over the cladding
+    for u0, u1, lo, hi in holes:                                                           # slim metal reveal round the door
+        for a, b, c, d in ((u0, u0 + 0.02, lo, hi), (u1 - 0.02, u1, lo, hi), (u0, u1, hi - 0.02, hi)):
+            part.box((a, y - 0.065, c), (b, y, d), "black")
+
+
 def wall_finish(part, x0, x1, z0, z1, y, holes=(), **_):
     style = D.terrace if z0 > Z2B else D.left if x1 < XB0 + 0.1 else D.recess
     if z0 < 1:
         style = D.terrace
+    if N == 6 and z1 > Z3B + 0.5:
+        return end_wall(part, XS, x1, z0, z1, y, holes)
     clad(Face(part, y), x0, x1, z0, z1, style, holes)
 
 

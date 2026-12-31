@@ -931,6 +931,13 @@ class Evening2(Evening):
         p.done(0.002)
         for x in (6.38, 7.44, 8.40, 9.80):
             light("Stone graze", "SPOT", (x, y - 0.24, Z2B - 0.05), 48 if DUSK else 8, (1.0, 0.84, 0.66), aim=(x, y, Z1T + 0.4), spot_size=1.5, spot_blend=1.0, shadow_soft_size=0.02)
+        # One small focus light at the top of the grey on the second floor, so it reads as the grey of the first floor
+        p, x, y, z = Part("End wall focus light"), 9.75, -0.17, 11.08
+        p.box((x - 0.03, y, z + 0.05), (x + 0.03, -0.02, z + 0.09), "black")
+        p.tube((x, y, z), (x, y, z + 0.15), 0.036, 0.036, "black", 24)
+        p.tube((x, y, z - 0.004), (x, y, z + 0.001), 0.028, 0.028, "strip", 24)
+        p.done()
+        light("End wall focus", "SPOT", (x, y - 0.03, z - 0.03), 75 if DUSK else 8, (1.0, 0.84, 0.66), aim=(x, 0.02, 9.2), spot_size=1.35, spot_blend=1.0, shadow_soft_size=0.02)
 
     def partition(self):
         """Safety screen on the low compound wall: teak fins at both ends, a leaf-cut metal panel like the jaali between them."""

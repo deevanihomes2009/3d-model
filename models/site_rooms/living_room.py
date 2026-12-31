@@ -1,5 +1,5 @@
 """First-floor living area: the sofa wall finished with raised arch mouldings, globe wall lights and one large picture.
-python living_room.py OUT.png WIDTH SAMPLES [--garden | --tv | --corner 1..6] [--brown] [--plain] [--paper WALLPAPER.png] [--cranes CRANES.png] [--save FILE.blend]
+python living_room.py OUT.png WIDTH SAMPLES [--garden | --tv | --corner 1..7] [--option 1|2] [--art PICTURE.png] [--brown] [--plain] [--paper WALLPAPER.png] [--cranes CRANES.png] [--save FILE.blend]
 Views: the sofa wall, the planters and dining table (--garden), the TV wall (--tv); --brown is the second colour scheme.
 
 Sizes were read from the site photo and checked against the plan. X runs along the sofa wall from the children's-room corner,
@@ -29,6 +29,8 @@ SLABS = (                                    # outlines of the three rough-edged
     ((215, 20), (240, 8), (270, 15), (310, 45), (370, 95), (420, 140), (450, 190), (484, 230), (482, 330), (483, 420), (474, 520), (468, 640), (478, 720), (482, 860), (478, 960), (480, 1100), (474, 1230), (466, 1300), (458, 1440), (451, 1560), (436, 1680), (421, 1800), (411, 1900), (376, 1960), (336, 2020), (290, 2050), (230, 2050), (195, 2016), (168, 1960), (144, 1870), (114, 1780), (99, 1680), (86, 1560), (69, 1420), (54, 1280), (50, 1150), (54, 1020), (54, 920), (66, 840), (76, 740), (88, 690), (76, 580), (79, 500), (104, 400), (117, 340), (109, 270), (119, 180), (144, 120), (169, 70)),
     ((662, 106), (720, 112), (800, 143), (850, 143), (883, 183), (928, 218), (981, 238), (996, 320), (1003, 440), (1008, 560), (1021, 700), (1041, 850), (1061, 1000), (1081, 1140), (1081, 1280), (1071, 1420), (1061, 1580), (1041, 1720), (1021, 1860), (1000, 1956), (956, 1998), (895, 2012), (840, 2016), (790, 2042), (710, 2000), (644, 1961), (634, 1840), (614, 1720), (594, 1600), (582, 1450), (586, 1300), (594, 1150), (592, 1000), (589, 850), (586, 700), (594, 590), (639, 480), (636, 380), (629, 280), (636, 190), (654, 134)),
     ((1287, 153), (1312, 114), (1350, 92), (1383, 104), (1398, 153), (1447, 203), (1486, 272), (1511, 342), (1541, 412), (1566, 482), (1576, 600), (1584, 740), (1596, 870), (1599, 980), (1596, 1120), (1591, 1260), (1586, 1400), (1574, 1520), (1571, 1600), (1551, 1700), (1536, 1820), (1511, 1928), (1476, 2016), (1427, 2075), (1370, 2090), (1313, 2071), (1279, 2018), (1259, 1940), (1239, 1840), (1229, 1740), (1216, 1640), (1209, 1500), (1204, 1400), (1204, 1250), (1202, 1100), (1209, 900), (1209, 700), (1209, 500), (1209, 380), (1209, 280), (1224, 212), (1243, 168)))
+OPTION = int(sys.argv[sys.argv.index("--option") + 1]) if "--option" in sys.argv else 1                    # wall beside the pooja: 1 chocolate veneer, beads and a lit picture; 2 sculpted wall art
+ART = os.path.abspath(sys.argv[sys.argv.index("--art") + 1]) if "--art" in sys.argv else None
 PANEL = 4.4                                  # width of the carved accent panels on the side-sofa wall
 PAPER = os.path.abspath(sys.argv[sys.argv.index("--paper") + 1]) if "--paper" in sys.argv else None      # wallpaper chosen for the side-sofa wall, see wallpaper.py
 KIT = (23.2, 26.6, 8.0)                    # opening towards the kitchen in the TV wall: from, to, height
@@ -36,17 +38,21 @@ TRAY, RING = (2.6, -16.6, 25.0, -4.4, 2.1), (4.0, -15.2, 23.6, -5.8, 1.8)
 MADE = os.path.join(os.environ.get("TMPDIR", "/tmp"), "living_room_maps")
 
 BROWN = "--brown" in sys.argv               # second colour scheme: brown sofas, oak veneer, coffee laminate, picture in earth tones
-SOFA = (0.63, 0.545, 0.44) if BROWN else (0.455, 0.545, 0.365)
+SOFA = (0.55, 0.465, 0.365) if BROWN else (0.455, 0.545, 0.365)
 HILLS = (((226, 176, 156), (238, 212, 192)), ((46, 124, 128), (128, 178, 172)), ((222, 164, 62), (236, 200, 132)), ((190, 84, 52), (222, 146, 112)), ((30, 54, 88), (74, 104, 136))) if BROWN else \
         (((190, 204, 164), (216, 218, 192)), ((156, 178, 126), (200, 208, 170)), ((108, 134, 88), (166, 184, 134)), ((184, 158, 118), (212, 196, 164)), ((58, 82, 56), (112, 136, 92)))
 LOOKS = {
     "lam": ((0.090, 0.048, 0.029) if BROWN else (0.325, 0.400, 0.245), 0.42), "lamc": ((0.60, 0.53, 0.43), 0.22),
-    "ven": ((1, 1, 1), 0.34, 0, "walnut", 1.25, "walnut_n", dict(coat=0.25)), "ven2": ((1, 1, 1), 0.34, 0, "walnut", 1.25, "walnut_n", dict(coat=0.25)),
+    "ven": ((1, 1, 1), 0.5, 0, "walnut", 1.25, "walnut_n", dict(coat=0.06)), "ven2": ((1, 1, 1), 0.42, 0, "walnut", 1.25, "walnut_n", dict(coat=0.06)),
     "emperador": ((1, 1, 1), 0.10, 0, "emperador", 2.2, None, dict(coat=0.4)), "champ": ((0.80, 0.71, 0.57), 0.38, 0.12),
     "shine": ((0.80, 0.62, 0.40), 0.05, 1), "clear": ((0.90, 0.86, 0.80), 0.02, 0, None, 1, None, dict(alpha=0.10)),
+    "bead": ((0.066, 0.038, 0.025), 0.42, 0, None, 1, None, dict(coat=0.2)),
+    "ochre": ((0.403, 0.169, 0.022), 0.62, 0, None, 1, "linen_n", {}), "burnt": ((0.331, 0.083, 0.016), 0.62, 0, None, 1, "linen_n", {}), "terra": ((0.187, 0.045, 0.023), 0.66, 0, None, 1, "linen_n", {}),
+    "ink": ((0.022, 0.021, 0.021), 0.5, 0, None, 1, "linen_n", {}), "leafg": ((0.061, 0.108, 0.043), 0.62, 0, None, 1, "linen_n", {}), "bone": ((0.62, 0.56, 0.46), 0.6, 0, None, 1, "linen_n", {}),
+    "taupe": ((0.166, 0.119, 0.083), 0.64, 0, None, 1, "linen_n", {}), "sand": ((0.288, 0.22, 0.148), 0.62, 0, None, 1, "linen_n", {}), "silver": ((0.74, 0.66, 0.55), 0.30, 0.55),
     "wine": ((0.112, 0.018, 0.023), 0.62), "v_wine": ((0.105, 0.016, 0.021), 0.75, 0, None, 1, "velvet_n", dict(sheen=0.5)),
     "halo": ((1.0, 0.74, 0.46), 1, 0, None, 1, None, dict(glow=7)),
-    "wall": ((0.565, 0.515, 0.455), 0.72), "mould": ((0.575, 0.525, 0.465), 0.5), "ceil": ((0.67, 0.63, 0.575), 0.85),
+    "wall": ((0.505, 0.458, 0.398), 0.85), "mould": ((0.515, 0.468, 0.408), 0.7), "ceil": ((0.585, 0.545, 0.485), 0.9),
     "groove": ((0.16, 0.14, 0.12), 0.8), "blackm": ((0.012, 0.011, 0.010), 0.38, 0.3), "stoneb": ((0.022, 0.020, 0.019), 0.55),
     "skirt": ((1, 1, 1), 0.16, 0, "marquina", 1.8, None, dict(coat=0.3)),
     "opal": ((1.0, 0.85, 0.66), 0.3, 0, None, 1, None, dict(glow=2.4)), "strip": ((1.0, 0.78, 0.55), 1, 0, None, 1, None, dict(glow=9)),
@@ -60,6 +66,28 @@ LOOKS = {
     "amber": ((1.0, 0.80, 0.52), 0.12, 0, None, 1, None, dict(glow=2.0)),
     "onyx": ((1, 1, 1), 0.2, 0, "onyx", 1.6, None, dict(glow=0.55)), "bowl": ((0.52, 0.47, 0.40), 0.75), "page": ((0.80, 0.77, 0.70), 0.7), "cover": ((0.74, 0.70, 0.62), 0.5),
 }
+
+
+def plaster(key, amount=0.07, bump=0.0012):
+    """Cloudy, hand-trowelled look for painted surfaces: slow tone changes and a faint uneven face."""
+    import build_plan as bp
+    nt = bp.M[key].node_tree
+    b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    c = b.inputs["Base Color"].default_value[:3]
+    g, a, f, m = (nt.nodes.new("ShaderNode" + k) for k in ("NewGeometry", "TexNoise", "TexNoise", "Mix"))
+    a.inputs["Scale"].default_value, a.inputs["Detail"].default_value, a.inputs["Roughness"].default_value = 1.6, 6, 0.62
+    f.inputs["Scale"].default_value, f.inputs["Detail"].default_value = 9, 5
+    for n in (a, f):
+        nt.links.new(g.outputs["Position"], n.inputs["Vector"])
+    m.data_type = "RGBA"
+    m.inputs[6].default_value = (*(v * (1 - 2.2 * amount) for v in c), 1)
+    m.inputs[7].default_value = (*(v * (1 + 2.2 * amount) for v in c), 1)
+    nt.links.new(next(o for o in a.outputs if o.type == "VALUE"), m.inputs[0])
+    nt.links.new(m.outputs[2], b.inputs["Base Color"])
+    u = nt.nodes.new("ShaderNodeBump")
+    u.inputs["Strength"].default_value, u.inputs["Distance"].default_value = 0.6, bump
+    nt.links.new(next(o for o in f.outputs if o.type == "VALUE"), u.inputs["Height"])
+    nt.links.new(u.outputs[0], b.inputs["Normal"])
 
 
 def tint(key, colour):
@@ -839,15 +867,8 @@ def tv_wall(z, sc):
         z.box(u - 0.012, -D - 0.006, led, u + 0.012, -D + 0.01, top, "gold")
     z.box(L - 0.03, -D, led, L, 0, top, "ven")
     z.box(s0, -D, led, s0 + 0.04, 0, top, "ven")
-    for a, b in ((s0 + 0.04, 2.12), (L - 0.72, L - 0.03)):                                            # upright louvers at both ends
-        n = round((b - a) / 0.115)
-        w, v, f = (b - a) / n, [], []
-        for i in range(n):
-            k = len(v)
-            v += [(a + w * (i + 0.5 - 0.47 * math.cos(math.pi * j / 6)), -D - 0.055 * math.sin(math.pi * j / 6), h) for h in (led, top) for j in range(7)]
-            f += [(k + j, k + j + 1, k + j + 8, k + j + 7) for j in range(6)]
-        z.add(v, f, "ven", True)
-        z.box(b if a < 5 else a - 0.03, -D - 0.06, led, b + 0.03 if a < 5 else a, -D, top, "gold")
+    for x in (s0 + 0.19, s0 + 0.45, L - 0.50, L - 0.22):                                              # strips of turned beads at both ends
+        beads(z, x, -D, led, top)
     # the arch: brass edge, cream laminate lining with a reeded back, light tucked round it
     inner = [(ac - ar, led)] + [(ac + ar * math.cos(t), spring + ar * math.sin(t)) for t in np.linspace(math.pi, 0, 41)] + [(ac + ar, led)]
     outer = [(ac - ar - 0.13, led)] + arc + [(ac + ar + 0.13, led)]
@@ -951,10 +972,9 @@ def rest_of_room(z, sc):
     lamp(sc, "SPOT", (3.0, -7.3, HC - 0.04), 40, (1, 0.87, 0.72), 0.05, aim=(-0.62, 0, -0.85), spot=60, blend=0.9)
     # dining end wall: slim console beside the pooja, quiet arch mouldings behind
     e = (LONG, 0, 0, "W")
-    for a, b in ((3.4, 8.4), (8.85, 10.6), (11.05, 12.8)):
-        mould(z, a, b, 9.05, 0.7 if b - a < 2 else 0.85, at=e)
-    console(z, sc, e, 3.8, 8.0)
-    # flush veneer doors: bedroom, master bedroom at the end of the passage, children's room
+    console(z, sc, e, 5.9, 10.5)
+    (picture_wall if OPTION == 1 else sculpture_wall)(z, sc, e, 8.2)
+    # flush veneer doors: master bedroom at the end of the passage, children's room
     def leaf(at, a, b):
         z.at(*at)
         z.box(a - 0.18, -0.05, 0, b + 0.18, 0, 7.2, "ven")
@@ -967,7 +987,6 @@ def rest_of_room(z, sc):
             x = a + 0.85 + (b - a - 1.25) * (i + 0.5) / 9
             z.rod((x, -0.085, 0.05), (x, -0.085, 7.0), (b - a - 1.25) / 19, "ven", 10)
         z.rod((a + 0.3, -0.2, 3.1), (a + 0.3, -0.2, 3.7), 0.03, "bronze", 12)
-    leaf(e, 13.35, 16.25)
     leaf((-5.6, 0, 0, "E"), -16.9, -13.9)
     leaf((0, -DEEP + 6.25, 0, "S"), -3.9, -0.8)
     z.at()
@@ -1001,30 +1020,146 @@ def rest_of_room(z, sc):
     z.at()
 
 
-def console(z, sc, frame, u0, u1):
-    """Slim veneer console on two reeded drums, brass lines, a lamp and a vase of dry branches; nothing on the wall."""
-    m, D = (u0 + u1) / 2, 1.15
-    for u in (u0 + 0.55, u1 - 0.55):
-        drum(z, frame[0] - D / 2 - 0.02, frame[1] - u, 0.42, 0, 2.02)
+def beads(b, x, y, z0, z1, r=0.092):
+    """Upright strip of turned beads in a dark channel; x along the wall, the wall face at y."""
+    b.box(x - 0.125, y - 0.012, z0, x + 0.125, y + 0.01, z1, "groove")
+    for s in (-1, 1):
+        b.box(x + s * 0.128 - 0.016, y - 0.07, z0, x + s * 0.128 + 0.016, y + 0.01, z1, "bead")
+    n = round((z1 - z0) / (r * 1.94))
+    h = (z1 - z0) / n
+    b.turned(x, y - 0.035, [(max(r * math.sin(t), 0.028), z0 + h * (i + 0.5) - h * 0.5 * math.cos(t)) for i in range(n) for t in np.linspace(0.2, math.pi - 0.2, 9)], "bead", 20, caps=False)
+
+
+def hidden_door(z, d, top, a=13.35, b=16.25):
+    """Flush full-height leaf: only hairline joints show."""
+    for x in (a, b):
+        z.box(x - 0.006, -d - 0.001, 0, x + 0.006, -d + 0.01, top, "groove")
+
+
+def picture_wall(z, sc, frame, m, u0=3.03, u1=DEEP):
+    """Option 1: chocolate veneer with bead strips either side (running on over the bedroom door, which disappears in it) of a pale panel washed by hidden light, one large picture, a small dome light."""
     z.at(*frame)
-    z.soft(u0, -D, 2.02, u1, -0.02, 2.58, "ven", 0.05, 3)
-    z.box(u0 + 0.02, -D - 0.006, 2.0, u1 - 0.02, -0.03, 2.03, "gold")
-    z.soft(u0 - 0.04, -D - 0.04, 2.58, u1 + 0.04, 0, 2.66, "calacatta", 0.02, 2)
-    z.box(m - 0.006, -D - 0.006, 2.05, m + 0.006, -D + 0.05, 2.56, "gold")
-    for u in (m - 0.85, m + 0.85):
-        z.rod((u - 0.22, -D - 0.06, 2.32), (u + 0.22, -D - 0.06, 2.32), 0.02, "gold", 10)
-    g = np.random.default_rng(3)
-    z.turned(u0 + 0.6, -0.55, [(0.001, 2.66), (0.24, 2.66), (0.24, 2.72), (0.05, 2.76), (0.05, 3.45)], "gold", 30, caps=False)      # lamp
-    z.turned(u0 + 0.6, -0.55, [(0.44, 3.42), (0.32, 4.12)], "opal", 40, caps=False)
-    china(z, u1 - 0.55, -0.55, 2.66, 3, g, 1.4)
-    china(z, u1 - 1.12, -0.62, 2.66, 3, g, 0.8)
-    z.soft(m - 0.62, -0.85, 2.66, m + 0.12, -0.35, 2.74, "lam", 0.01, 2)
-    z.soft(m - 0.56, -0.80, 2.74, m + 0.06, -0.38, 2.81, "ceramic", 0.01, 2)
-    ball(z, m - 0.25, -0.6, 2.92, 0.11, "gold", 24)
+    top, a, c = HC + 0.01, m - 2.6, m + 2.6
+    for p, q in ((u0, a), (c, u1)):
+        z.box(p, -0.16, 0, q, 0, top, "ven")
+        s = -1 if p == u0 else 1
+        e = a if s < 0 else c
+        for k in (0.42, 0.86):
+            beads(z, e + s * k, -0.16, 0, top)
+        z.box(e - 0.006, -0.165, 0, e + 0.006, -0.02, top, "gold")
+        z.box(min(e, e - s * 0.05), -0.10, 0.27, max(e, e - s * 0.05), -0.05, top, "led")
+    hidden_door(z, 0.16, top)
+    z.box(a + 0.12, -0.10, 0.27, c - 0.12, 0, top, "wall")
+    w, lo, hi = 1.98, 3.35, 8.02
+    z.box(m - w - 0.03, -0.24, lo - 0.03, m + w + 0.03, -0.10, hi + 0.03, "bead")
+    y = 8.75                                                                                         # dome light over the picture
+    z.rod((m, -0.1, y), (m, -0.34, y), 0.03, "blackm", 12)
+    z.turned(m, -0.42, [(0.19, y - 0.16), (0.18, y), (0.13, y + 0.16), (0.05, y + 0.27), (0.001, y + 0.29)], "blackm", 36, caps=False)
+    z.turned(m, -0.42, [(0.001, y - 0.12), (0.15, y - 0.12)], "led", 30, caps=False)
     z.at()
-    twigs(z, LONG - 0.55, -(u1 - 0.55), 3.55, 5, 12, 1.5)
-    lamp(sc, "POINT", (LONG - 0.6, -(u0 + 0.6), 3.8), 4, (1, 0.80, 0.58), 0.15)
-    lamp(sc, "SPOT", (LONG - 2.6, -m, HC - 0.03), 26, (1, 0.87, 0.72), 0.05, aim=(0.5, 0, -0.85), spot=50, blend=0.9)
+    X = frame[0]
+    sheet(sc, "Large picture", [(X - 0.245, -(m - w), lo), (X - 0.245, -(m + w), lo), (X - 0.245, -(m + w), hi), (X - 0.245, -(m - w), hi)], picture_material("Large picture", ART or f"{MADE}/art.png", 0.6))
+    lamp(sc, "SPOT", (X - 0.5, -m, y - 0.15), 14, (1, 0.86, 0.70), 0.05, aim=(0.14, 0, -1), spot=95, blend=0.9)
+    lamp(sc, "SPOT", (X - 3.0, -m, HC - 0.03), 48, (1, 0.90, 0.78), 0.05, aim=(0.62, 0, -0.8), spot=46, blend=0.9)
+    for s in (a, c):
+        lamp(sc, "AREA", (X - 0.13, -(s + (0.1 if s == a else -0.1)), 5), 9, (1, 0.80, 0.56), 9, 0.05, (0.5, -1 if s == a else 1, 0))
+
+
+# option 2: pieces of the wall sculpture, (colour, how far it stands out, outline), on an 800-pixel drawing
+PIECES = (
+    ("sand", 0.07, ((340, 380), (390, 362), (432, 372), (412, 402), (386, 440), (390, 500), (376, 565), (350, 525), (334, 470), (318, 420))),
+    ("sand", 0.09, ((330, 235), (352, 240), (345, 300), (326, 372), (312, 398), (306, 350), (318, 290))),
+    ("terra", 0.11, ((304, 402), (320, 352), (350, 318), (390, 300), (425, 308), (462, 290), (512, 290), (562, 270), (590, 316), (540, 306), (480, 330), (420, 354), (370, 364), (336, 394), (311, 440))),
+    ("taupe", 0.10, ((398, 150), (450, 158), (496, 166), (488, 218), (472, 280), (446, 246), (404, 206), (352, 212), (312, 196), (303, 160), (326, 135), (362, 142))),
+    ("taupe", 0.10, ((402, 480), (432, 462), (482, 465), (522, 475), (482, 492), (456, 522), (416, 526), (393, 510))),
+    ("bone", 0.13, ((175, 257), (206, 262), (240, 286), (258, 322), (250, 370), (228, 412), (216, 460), (206, 505), (175, 470), (151, 410), (158, 366), (181, 330), (186, 294))),
+    ("ochre", 0.15, ((228, 80), (262, 72), (300, 82), (332, 100), (354, 132), (346, 166), (330, 204), (300, 212), (262, 196), (232, 181), (219, 142))),
+    ("bone", 0.16, ((331, 39), (358, 38), (380, 72), (398, 112), (428, 152), (400, 152), (360, 122), (336, 90))),
+    ("bone", 0.16, ((515, 112), (562, 118), (586, 150), (580, 212), (560, 252), (540, 286), (500, 293), (470, 280), (481, 230), (500, 170))),
+    ("burnt", 0.17, ((330, 214), (380, 198), (426, 205), (449, 242), (441, 290), (406, 326), (360, 351), (325, 386), (345, 330), (386, 290), (396, 256), (376, 236), (345, 246))),
+    ("ink", 0.18, ((242, 232), (270, 218), (318, 235), (326, 272), (318, 320), (302, 360), (298, 410), (315, 450), (346, 492), (341, 512), (300, 470), (275, 420), (272, 350), (262, 290))),
+    ("lam", 0.20, ((336, 134), (376, 130), (393, 150), (381, 176), (355, 181), (338, 165))),
+    ("terra", 0.13, ((160, 521), (200, 510), (240, 485), (276, 500), (286, 540), (300, 602), (270, 611), (255, 576), (210, 576), (165, 560))),
+    ("ochre", 0.18, ((285, 505), (316, 505), (336, 540), (343, 590), (326, 613), (296, 582), (278, 545))),
+    ("bone", 0.12, ((390, 500), (400, 540), (431, 575), (451, 610), (441, 638), (406, 631), (388, 590), (382, 540))),
+    ("ochre", 0.16, ((542, 475), (516, 510), (506, 560), (496, 593), (466, 586), (440, 556), (432, 530), (460, 500), (500, 478))),
+    ("leafg", 0.18, ((394, 432), (440, 425), (490, 396), (521, 350), (561, 321), (589, 330), (599, 380), (591, 430), (561, 469), (500, 466), (440, 456))),
+    ("ink", 0.12, ((364, 556), (386, 600), (412, 650), (406, 688), (380, 698), (372, 640))),
+    ("sand", 0.13, ((322, 590), (342, 560), (366, 566), (376, 640), (380, 698), (340, 700), (299, 692), (308, 640))))
+RIBBONS = (                                  # flowing bands of three to five raised cords: spread in pixels at each point, path
+    (5, ((582, 318, 9), (528, 325, 18), (472, 358, 26), (420, 382, 28), (366, 396, 28), (344, 440, 26), (350, 500, 26), (356, 570, 26), (350, 630, 40), (340, 692, 66))),
+    (4, ((262, 392, 6), (262, 440, 18), (290, 484, 26), (326, 520, 24), (344, 570, 20), (338, 630, 30), (322, 692, 40))),
+    (5, ((362, 44, 12), (384, 92, 24), (420, 134, 32), (458, 134, 34), (490, 110, 28), (534, 104, 8))),
+    (3, ((330, 392, 4), (350, 366, 14), (392, 330, 14), (398, 268, 12), (372, 236, 6))))
+
+
+def spline(P, n=9, closed=True):
+    P = np.array(P, float)
+    Q = np.vstack([P[-1:], P, P[:2]]) if closed else np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]])
+    t = np.linspace(0, 1, n, endpoint=False)[:, None]
+    out = [0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3) for a, b, c, d in zip(Q, Q[1:], Q[2:], Q[3:])]
+    return np.vstack(out + ([] if closed else [P[-1:]]))
+
+
+def cord(b, P, r, key, closed=False, n=8):
+    """Round cord through 3D points."""
+    P = np.array(P, float)
+    T = np.roll(P, -1, 0) - np.roll(P, 1, 0) if closed else np.gradient(P, axis=0)
+    T /= np.linalg.norm(T, axis=1)[:, None]
+    A = np.array((0, 1.0, 0))
+    B = np.cross(T, A)
+    B /= np.linalg.norm(B, axis=1)[:, None]
+    m, R = len(P), np.broadcast_to(r, len(P))
+    v = [tuple(P[i] + R[i] * (math.cos(t) * A + math.sin(t) * B[i])) for i in range(m) for t in np.linspace(0, 2 * math.pi, n, endpoint=False)]
+    b.add(v, [(i * n + j, i * n + (j + 1) % n, (i + 1) % m * n + (j + 1) % n, (i + 1) % m * n + j) for i in range(m if closed else m - 1) for j in range(n)], key, True)
+
+
+def sculpture_wall(z, sc, frame, m, low=3.0, tall=6.0):
+    """Option 2: a large relief of flowing pieces in ochre, rust, green, black and bone, each edged in brass."""
+    z.at(*frame)
+    z.box(13.35, -0.04, 0, 16.25, 0, HC + 0.01, "wall")
+    hidden_door(z, 0.04, HC + 0.01)
+    f = tall / 664
+    at = lambda q: (m + (q[0] - 375) * f, low + (702 - q[1]) * f)
+    for key, d, P in PIECES:
+        c = [at(q) for q in spline(P)]
+        n = len(c)
+        z.add([(x, -d, h) for x, h in c], [tuple(range(n))], key)
+        z.add([(x, -q, h) for q in (d, 0.02) for x, h in c], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], key)
+        cord(z, [(x, -d, h) for x, h in c], 0.017, "gold", True)
+    for k, P in RIBBONS:
+        c = spline(P, 12, False)
+        t = np.gradient(c[:, :2], axis=0)
+        t /= np.linalg.norm(t, axis=1)[:, None]
+        for i in range(k):
+            o = (i / (k - 1) - 0.5) * c[:, 2]
+            q = [at((x - ty * w, y + tx * w)) for (x, y, _), (tx, ty), w in zip(c, t, o)]
+            cord(z, [(x, -0.20 - 0.03 * math.cos(math.pi * (i / (k - 1) - 0.5)), h) for x, h in q], np.maximum(c[:, 2] * f / (k - 1) * 0.60, 0.014), "gold" if i in (0, k - 1) and k > 3 else "silver", n=10)
+    z.at()
+    for s in (-1.3, 1.3):
+        lamp(sc, "SPOT", (frame[0] - 2.6, -m + s, HC - 0.03), 46, (1, 0.90, 0.78), 0.05, aim=(0.62, -0.25 * s, -0.8), spot=58, blend=0.9)
+
+
+def console(z, sc, frame, u0, u1):
+    """Console in one stone: a thick top turning down into two slab legs that sweep out a little at the foot; low pots and books."""
+    D, top, t, leg = 1.2, 2.66, 0.36, 0.46
+    foot = [(0.15 * (1 - k) ** 2.2, 0.75 * k) for k in np.linspace(0, 1, 9)]                          # sweep of the outer edge
+    left = [(u0 - x, h) for x, h in foot] + [(u0, top)]
+    right = [(u1, top)] + [(u1 + x, h) for x, h in foot[::-1]]
+    inner = [(u1 - leg, 0), (u1 - leg, top - t), (u0 + leg, top - t), (u0 + leg, 0)]
+    c = left + right + inner
+    n = len(c)
+    z.at(*frame)
+    for d in (D, 0.02):
+        z.add([(x, -d, h) for x, h in c], [tuple(range(n))], "emperador")
+    z.add([(x, -d, h) for d in (D, 0.02) for x, h in c], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], "emperador")
+    g = np.random.default_rng(3)
+    china(z, u0 + 0.45, -0.55, 2.66, 3, g, 0.9)
+    china(z, u0 + 0.95, -0.62, 2.66, 3, g, 0.6)
+    z.soft(u1 - 1.25, -0.85, 2.66, u1 - 0.45, -0.35, 2.74, "lam", 0.01, 2)
+    z.soft(u1 - 1.19, -0.80, 2.74, u1 - 0.51, -0.38, 2.81, "ceramic", 0.01, 2)
+    ball(z, u1 - 0.85, -0.6, 2.91, 0.10, "gold", 24)
+    z.at()
 
 
 def china(b, x, y, z, kind, g, s=1.0):
@@ -1053,8 +1188,10 @@ def pooja(z, sc):
     top = 9.5
     for y in (45.65, 51.32):
         z.box(.24, y, 0, 3.75, y + 0.12, top, "ven")
-        for i in range(7):
-            z.box(0.9 + i * 0.44, y - 0.02, 0, 0.93 + i * 0.44, y + 0.14, top, "gold")
+    for x in (3.10, 3.42):                                                                           # beads on the planter side, brass lines within
+        beads(z, x, 45.65, 0, top)
+    for i in range(6):
+        z.box(0.7 + i * 0.44, 45.76, 0, 0.72 + i * 0.44, 45.785, top, "gold")
     z.box(.24, 45.77, 0, .30, 51.32, top, "onyx")
     z.soft(.3, 46.3, 0, 2.7, 50.8, 2.3, "calacatta", 0.03, 2)
     z.box(2.66, 46.35, 1.1, 2.72, 50.75, 1.14, "gold")
@@ -1152,8 +1289,8 @@ def lights(sc):
     lamp(sc, "AREA", (13.8, -4.2, HC + 0.5), 14, warm, 6.5, 0.1, (0, 0, 1))
     lamp(sc, "AREA", (7, -GAP - 0.1, HC + 0.2), 15, warm, 4.2, 0.06, (0, 0.8, 0.25))                  # wash from behind the ceiling edge
     lamp(sc, "AREA", (13.8, -10.5, HC + 1.1), 16, (1, 0.91, 0.80), 5.4, 2.4, (0, 0, -1))              # high panel, lit by its coves
-    lamp(sc, "AREA", (25.5, -8.5, 5.2), 105, (1, 0.93, 0.84), 1.6, 1.8, (-1, 0.22, -0.10))           # daylight from the dining side
-    lamp(sc, "AREA", (sum(CUT) / 2, -0.95, ROOF - 0.6), 1100, (0.90, 0.96, 1.0), 4.0, 0.75, (0, 0.04, -1))
+    lamp(sc, "AREA", (25.5, -8.5, 5.2), 150, (1, 0.96, 0.91), 2.2, 2.4, (-1, 0.22, -0.10))           # daylight from the dining side
+    lamp(sc, "AREA", (sum(CUT) / 2, -0.95, ROOF - 0.6), 1500, (0.94, 0.97, 1.0), 4.0, 0.75, (0, 0.04, -1))
     s = bpy.data.lights.new("Sun", "SUN")                                                             # a slant of sun down the shaft
     s.energy, s.angle, s.color = 15, 0.02, (1, 0.94, 0.84)
     o = bpy.data.objects.new("Sun", s)
@@ -1172,8 +1309,10 @@ if __name__ == "__main__":
     maps()
     sc = start("Living area", LOOKS)
     add_bevels()
-    for k, c in (("ven", (1.45, 1.36, 1.08) if BROWN else (1.15, 1.5, 1.6)), ("ven2", (0.80, 0.72, 0.56)), ("throw", (1.0, 0.88, 0.75)), ("sofa", SOFA), ("boucle", (0.80, 0.75, 0.68)), ("v_gold", (0.62, 0.56, 0.50))):
+    for k, c in (("ven", (0.85, 1.25, 1.85) if BROWN else (1.15, 1.5, 1.6)), ("ven2", (0.60, 0.90, 1.35)), ("throw", (1.0, 0.88, 0.75)), ("sofa", SOFA), ("boucle", (0.80, 0.75, 0.68)), ("v_gold", (0.62, 0.56, 0.50))):
         tint(k, c)
+    for k in ("wall", "mould", "wine", "ochre", "burnt", "terra", "ink", "leafg", "bone", "taupe", "sand"):
+        plaster(k, 0.07 if k in ("wall", "mould", "wine") else 0.12, 0.0012 if k in ("wall", "mould", "wine") else 0.004)
     bubbles()
     z, soft = Zone("Room"), Zone("Furniture")
     building(z, sc)
@@ -1192,15 +1331,16 @@ if __name__ == "__main__":
     if "--tv" in sys.argv:                                                                            # evening scene the other way: soft light from the sofa side
         lamp(sc, "AREA", (9, -9.0, 8.2), 95, (1, 0.90, 0.78), 9, 1.2, (0, -1, -0.12))
     if corner:
-        lamp(sc, "AREA", (13.5, -10.2, 9.3), 80, (1, 0.89, 0.79), 15, 6.5, (0, 0, -1))
+        lamp(sc, "AREA", (13.5, -10.2, 9.3), 42, (1, 0.92, 0.84), 15, 6.5, (0, 0, -1))
     # the photo's side of the room, a few steps closer, with the phone held level
     view = "garden" if "--garden" in sys.argv else "tv" if "--tv" in sys.argv else "room"
-    eye, look = {1: ((0.45, -3.0, 6.1), (17.5, -11.6)), 2: ((24.7, -4.3, 6.0), (7.6, -13.2)), 3: ((26.3, -18.9, 6.0), (8.5, -4.6)), 4: ((0.6, -17.5, 6.0), (15.2, -3.4)), 5: ((14.6, -11.6, 5.5), (0.0, -6.3)), 6: ((8.6, -13.6, 5.2), (0.0, -10.4))}.get(corner, ((0, 0, 0), (0, 1)))
+    eye, look = {1: ((0.45, -3.0, 6.1), (17.5, -11.6)), 2: ((24.7, -4.3, 6.0), (7.6, -13.2)), 3: ((26.3, -18.9, 6.0), (8.5, -4.6)), 4: ((0.6, -17.5, 6.0), (15.2, -3.4)), 5: ((14.6, -11.6, 5.5), (0.0, -6.3)), 6: ((8.6, -13.6, 5.2), (0.0, -10.4)), 7: ((14.0, -13.2, 5.6), (27.0, -6.9))}.get(corner, ((0, 0, 0), (0, 1)))
     a = math.radians(dict(room=13, garden=-16, tv=180)[view]) if not corner else math.atan2(-(look[0] - eye[0]), look[1] - eye[1])
     rot = ((math.cos(a), math.sin(a), 0), (0, 0, -1), (-math.sin(a), math.cos(a), 0))
     VIEWS = dict(room=((13.2, -19.3, 5.1), rot, 800), garden=((13.9, -16.6, 5.2), rot, 900), tv=((8.6, -0.7, 5.2), rot, 1010))
-    cam = match_camera(sc, (eye, rot, 690) if corner else VIEWS[view], width, round(width * 0.75))
+    cam = match_camera(sc, (eye, rot, 830 if corner == 7 else 690) if corner else VIEWS[view], width, round(width * 0.75))
     cam.data.shift_y = -0.075 if corner else dict(room=0.015, garden=0.035, tv=-0.045)[view]
     if "--save" in sys.argv:
         bpy.ops.wm.save_as_mainfile(filepath=sys.argv[sys.argv.index("--save") + 1], compress=True)
-    render(sc, out, samples, {2: 0.1, 3: -0.05}.get(corner, 0.2))
+    sc.view_settings.use_white_balance, sc.view_settings.white_balance_temperature = True, 5700
+    render(sc, out, samples, {2: 0.05, 3: -0.05}.get(corner, 0.1))

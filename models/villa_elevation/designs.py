@@ -124,7 +124,8 @@ def common_materials():
     texture("lime", "Honed limestone panel", (0.43, 0.365, 0.28), (0.565, 0.495, 0.40), "stone_c.png", 2.6, 0.6, bump=0.001, height="sandstone_h.png", vary=0.035)
     texture("rock", "Carved ivory rock", (0.42, 0.36, 0.28), (0.66, 0.60, 0.51), "sandstone_c.png", 1.4, 0.9, bump=0.012, height="rock_h.png", vary=0.0)
     texture("blackgranite", "Black granite, polished", (0.0045, 0.0045, 0.005), (0.036, 0.036, 0.038), "granite_c.png", 0.40, 0.10, vary=0.10)
-    texture("clay", "Flexible clay panel", (0.235, 0.236, 0.238), (0.445, 0.446, 0.446), "sandstone_c.png", 1.1, 0.95, bump=0.002, height="sandstone_c.png", vary=0.02)
+    texture("clay", "Flexible clay panel", (0.034, 0.035, 0.037), (0.086, 0.088, 0.091), "sandstone_c.png", 1.1, 0.95, bump=0.002, height="sandstone_c.png", vary=0.02)
+    texture("greymetal", "Grey powder-coated metal", (0.165, 0.168, 0.172), (0.200, 0.203, 0.207), "plaster_c.png", 1.5, 0.45, 0.25, vary=0.04)
     M["bronze"] = Mat("Dark bronze metal", (0.105, 0.058, 0.030), 0.45, 0.6).mat
     texture("pebble", "Black river pebbles", (0.016, 0.016, 0.017), (0.055, 0.054, 0.054), "stone_c.png", 0.5, 0.42, vary=0.35)
     texture("walnut_v", "Walnut-finish louvre", (0.075, 0.034, 0.019), (0.185, 0.092, 0.052), "dark_wood_c.png", 1.5, 0.5, bump=0.001, turn=True, vary=0.12)
@@ -420,16 +421,18 @@ def compound_finish():
 def gate(name, x0, x1, handle):
     """Leaf in the existing opening: black frame filled in the finish of the design."""
     style = D.entry if D.entry and name.startswith("Entrance") else D.gate
+    grey = style[1] == "greymetal"
+    frame, sheet, pull = ("greymetal", "greymetal", "black") if grey else ("black", "char", "steel")
     p = Part(name, bv.GATES)
     y, z0, z1, f = GATE_Y + 0.09, 0.05, 1.68, 0.05
     for q in ((x0, x0 + f, z0, z1), (x1 - f, x1, z0, z1), (x0 + f, x1 - f, z0, z0 + f), (x0 + f, x1 - f, z1 - f, z1)):
-        p.box((q[0], y, q[2]), (q[1], y + 0.05, q[3]), "black")
-    p.box((x0 + f, y + 0.024, z0 + f), (x1 - f, y + 0.032, z1 - f), "char")
+        p.box((q[0], y, q[2]), (q[1], y + 0.05, q[3]), frame)
+    p.box((x0 + f, y + 0.024, z0 + f), (x1 - f, y + 0.032, z1 - f), sheet)
     clad(Face(p, y + 0.026), x0 + f, x1 - f, z0 + f, z1 - f, style)
     h = x1 - 0.12 if handle > 0 else x0 + 0.12
-    p.box((h - 0.018, y - 0.07, 0.45), (h + 0.018, y - 0.045, 1.35), "steel")
+    p.box((h - 0.018, y - 0.07, 0.45), (h + 0.018, y - 0.045, 1.35), pull)
     for zz in (0.55, 1.22):
-        p.box((h - 0.012, y - 0.05, zz), (h + 0.012, y + 0.01, zz + 0.03), "steel")
+        p.box((h - 0.012, y - 0.05, zz), (h + 0.012, y + 0.01, zz + 0.03), pull)
     p.done(0.002)
 
 
@@ -875,6 +878,7 @@ class Evening2(Evening):
     recess = left = side = ("panel", "lime", 1.0, 1.5)
     terrace = ("panel", "lime", 1.3, 1.5)
     pier, low = ("panel", "blackgranite", 0.6, 0.6), ("panel", "blackgranite", 1.0, 0.62)
+    gate = ("flute", "greymetal", 0.06, 0.036, 0.022)
     entry = ("flute", "teak_v", 0.085, 0.060, 0.02)
     lines = ((2.85, 4.35, 6.55), (3.28, 3.62, 5.55), (3.71, 4.95, 7.02))
     swap = {"Columns clad": {"granite": "blackgranite"}, "First floor walls": {"paint": "lime"}, "Terrace column": {"acp": "char"}, "Terrace structure": {"paint": "lime"},
@@ -896,7 +900,7 @@ class Evening2(Evening):
         p.box((x0 - 0.046, -0.152, z0 + 0.03), (x0 - 0.039, -0.128, z1 - 0.03), "strip")
         p.done(0.002)
         for x in (6.38, 7.44, 8.40, 9.80):
-            light("Stone graze", "SPOT", (x, y - 0.24, Z2B - 0.05), 26 if DUSK else 8, (1.0, 0.86, 0.70), aim=(x, y, Z1T + 0.4), spot_size=1.5, spot_blend=1.0, shadow_soft_size=0.02)
+            light("Stone graze", "SPOT", (x, y - 0.24, Z2B - 0.05), 48 if DUSK else 8, (1.0, 0.84, 0.66), aim=(x, y, Z1T + 0.4), spot_size=1.5, spot_blend=1.0, shadow_soft_size=0.02)
 
     def partition(self):
         """Safety screen on the low compound wall: teak fins at both ends, a leaf-cut metal panel like the jaali between them."""

@@ -23,7 +23,7 @@ EAST = [
     ("Wood strip", "Heights WL 1102 Classic Teak Wood", "Same as the centre panel. About 26 sq ft.", (9.62, 9.75)),
     ("Main walls", ("Asian Paints 0302 Beige-N", "Alutech SS 902 Desert Sand"), "Exterior paint with fine panel grooves, or ACP. About 490 sq ft, with the ground-floor bay.", (8.00, 8.95)),
     ("Railings", ("Asian Paints 8327 Burnished Grey", "Heights HS-802 Glamour Grey"), "Existing railings kept and painted. ACP code is for colour matching only.", (9.02, 7.93)),
-    ("First-floor room wall", ("Conkraft Neu & Nis, black", "Asian Paints 8253 Raven Song"), "Raised tile, 30 mm thick, with small lights set in some tiles. Or dark paint. Same as the second floor. About 100 sq ft.", (9.85, 5.45)),
+    ("First-floor room wall", ("Conkraft Neu & Nis, black", "Asian Paints 8253 Raven Song"), "Raised tile, 30 mm thick, small lights in some. Or dark paint. About 100 sq ft.", (9.85, 5.45)),
     ("Windows", None, "Black aluminium sliding frames with clear glass, in the existing openings.", (7.85, 4.75)),
     ("Hanging creepers", None, "On the jaali, balconies and compound wall. Planter boxes with a drain and drip line.", (9.55, 1.85)),
     ("Compound wall", ("Somany Grande Clay Antracite", "Asian Paints L703 Charcoal"), "Matt rustic tile, 600 × 1200 mm, or paint in the code shown. Up to pillar height. About 72 sq ft.", (8.95, 0.75)),

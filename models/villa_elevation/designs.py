@@ -193,7 +193,7 @@ def pieces(u0, u1, z0, z1, holes):
 
 
 UP = "clay" if "--elevation" in ARG else "clay_up"            # both grey walls take one shade code; perspective views lift the shaded upper one
-TILE = {"none": ""}.get(*[ARG[ARG.index("--tile") + 1]] * 2) if "--tile" in ARG else "nord" if N == 6 else ""      # none: the earlier combed grey ribs
+TILE = {"none": ""}.get(*[ARG[ARG.index("--tile") + 1]] * 2) if "--tile" in ARG else "nis" if N == 6 else ""      # none: the earlier combed grey ribs
 LIT = TILE in ("nord", "nis", "nexa")                         # Conkraft tiles with their own small lights
 CONKRAFT = LIT or TILE in ("code", "tide")
 SHADE = "conkraft_black" if TILE == "nis" else "conkraft"     # Neu & Nis in black, the others in charcoal grey

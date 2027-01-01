@@ -19,11 +19,11 @@ WEST = [
     ("Ramp and steps", None, "Flamed grey granite, black granite edging. Not in the catalogues. Ramp about 95 sq ft, treads about 45 sq ft.", (2.60, -0.22)),
 ]
 EAST = [
-    ("Second-floor end wall and column", ("Somany Grande Clay Antracite Ovalis", "Asian Paints L703 Charcoal"), "Embossed tile, 600 × 1200 mm, or paint. Same as the first floor. About 40 sq ft.", (8.98, 10.35)),
+    ("Second-floor end wall and column", ("Conkraft Neu & Nis, black", "Asian Paints 8253 Raven Song"), "Raised tile, 100 × 400 mm, or dark paint. Same as the first floor. About 40 sq ft.", (8.98, 10.35)),
     ("Wood strip", "Heights WL 1102 Classic Teak Wood", "Same as the centre panel. About 26 sq ft.", (9.62, 9.75)),
     ("Main walls", ("Asian Paints 0302 Beige-N", "Alutech SS 902 Desert Sand"), "Exterior paint with fine panel grooves, or ACP. About 490 sq ft, with the ground-floor bay.", (8.00, 8.95)),
     ("Railings", ("Asian Paints 8327 Burnished Grey", "Heights HS-802 Glamour Grey"), "Existing railings kept and painted. ACP code is for colour matching only.", (9.02, 7.93)),
-    ("First-floor room wall", ("Somany Grande Clay Antracite Ovalis", "Asian Paints L703 Charcoal"), "Embossed tile, 600 × 1200 mm, or paint. Four small lights wash down it. Same as the second floor. About 100 sq ft.", (9.85, 5.45)),
+    ("First-floor room wall", ("Conkraft Neu & Nis, black", "Asian Paints 8253 Raven Song"), "Raised tile, 30 mm thick, with small lights set in some tiles. Or dark paint. Same as the second floor. About 100 sq ft.", (9.85, 5.45)),
     ("Windows", None, "Black aluminium sliding frames with clear glass, in the existing openings.", (7.85, 4.75)),
     ("Hanging creepers", None, "On the jaali, balconies and compound wall. Planter boxes with a drain and drip line.", (9.55, 1.85)),
     ("Compound wall", ("Somany Grande Clay Antracite", "Asian Paints L703 Charcoal"), "Matt rustic tile, 600 × 1200 mm, or paint in the code shown. Up to pillar height. About 72 sq ft.", (8.95, 0.75)),
@@ -42,9 +42,9 @@ for items, tx, a, b in ((WEST, 38, 332, 368), (EAST, 1262, 1252, 1218)):
         x, z = page(*at)
         chip = ""
         for one in (shade,) if isinstance(shade, str) else shade or ():
-            kind = {"Asian": "Paint", "Somany": "Tile", "Prajapati": "Clay"}.get(one.split()[0], "ACP")
+            kind = {"Asian": "Paint", "Somany": "Tile", "Conkraft": "Tile", "Prajapati": "Clay"}.get(one.split()[0], "ACP")
             brand, code = ("Asian Paints", one[13:]) if kind == "Paint" else one.split(" ", 1)
-            data = base64.b64encode(open(f"{sys.argv[3]}/{one.replace(' ', '_')}.png", "rb").read()).decode()
+            data = base64.b64encode(open(f"{sys.argv[3]}/{one.replace(' ', '_').replace(',', '').replace('&', 'and')}.png", "rb").read()).decode()
             chip += f'<p class="c"><i style="background-image:url(data:image/png;base64,{data})"></i><span><em>{kind}</em>{brand} <b>{code}</b></span></p>'
         text += f'<div style="left:{tx}px;top:{y}px"><h2>{name}</h2>{chip}<p>{words.replace("SOFFIT", soffit).replace(" sq ft", "&nbsp;sq&nbsp;ft").replace("25 cm", "25&nbsp;cm")}</p></div>'
         d = f"M{a} {y + 10} H{b} L{x:.1f} {z:.1f}"
@@ -65,7 +65,7 @@ div p.c {{ display: flex; gap: 7px; align-items: center; color: #a8431f; line-he
 em {{ font-style: normal; display: inline-block; width: 36px; color: #554f48 }}
 .c i {{ width: 28px; height: 18px; background-size: cover; border: 1px solid #bdb5a9; flex: none }}
 footer {{ position: absolute; left: 38px; right: 38px; top: 1052px; border-top: 1px solid #cfc8bd; padding-top: 11px; font-size: 12.5px; line-height: 1.45; color: #554f48 }}
-</style><body><h1>Front elevation: material key</h1><p class="sub">Frontage 34'-4½" (10.48 m). Two options where both suit. Tiles from Somany, paint from Asian Paints, ACP from Heights, Alutech and Aludecor, jaali from Prajapati. Tree and neighbours hidden.</p>
+</style><body><h1>Front elevation: material key</h1><p class="sub">Frontage 34'-4½" (10.48 m). Two options where both suit. Tiles from Conkraft and Somany, paint from Asian Paints, ACP from Heights, Alutech and Aludecor, jaali from Prajapati. Tree and neighbours hidden.</p>
 <img src="data:image/png;base64,{img}" alt="" style="left:{LEFT}px;top:{TOP}px;width:{(X1 - X0) * S}px;height:{(Z1 - Z0) * S}px">
 <svg width="1587" height="1122" fill="none" stroke-linejoin="round" style="left:0;top:0"><path d="M{gx} {gy} H{gx + (X1 - X0) * S}" stroke="#8d857a" stroke-width="1.5"/>{lines}</svg>{text}
 <footer>Areas are approximate, measured from the 3D model for the faces seen from the road and their returns. The long side wall is not included. No wastage added; measure on site before ordering. Building heights were worked out from site photographs. Shades were matched on screen, so approve real samples and a paint patch on site before ordering.</footer></body></html>""")

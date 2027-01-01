@@ -15,7 +15,7 @@ import sys
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
-from site_room import CUT, FT, add_bevels, bp, bpy, finish, lamp, lux, match_camera, render, start  # noqa: F401
+from site_room import CUT, FT, add_bevels, bp, bpy, finish, lamp, lux, match_camera, render, smooth_turned, start  # noqa: F401
 from luxury import Zone, place, puff
 
 ARG = sys.argv
@@ -387,6 +387,7 @@ if __name__ == "__main__":
     sc = start("Kitchen", LOOKS)
     add_bevels()
     z = Zone("Kitchen")
+    z.turned = smooth_turned(z.turned)
     shell(z)
     kitchen(z)
     props(z)
